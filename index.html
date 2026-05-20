@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Origin — The public register of human-made music.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="origin.css">
+<style>
+  /* ============ Landing-specific ============ */
+
+  /* ===== HERO with search ===== */
+  .hero { padding: 64px 0 56px; position: relative; }
+  .hero .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .hero .eyebrow .crest {
+    width: 8px; height: 8px; background: var(--ink); border-radius: 50%;
+  }
+  .hero h1 {
+    max-width: 14ch;
+    margin-bottom: 26px;
+  }
+  .hero h1 .ink-blue { color: var(--stamp-blue); }
+  .hero .lede {
+    font-size: 19px;
+    color: var(--ink-soft);
+    max-width: 56ch;
+    margin-bottom: 40px;
+    line-height: 1.5;
+  }
+
+  /* The search bar — the entire product surface */
+  .search-form {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0;
+    border: 2.5px solid var(--ink);
+    background: var(--white);
+    align-items: stretch;
+  }
+  .search-form .field-label {
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 18px 0 22px;
+    font-family: var(--mono);
+    font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--ink-mute);
+    border-right: 1.5px solid var(--line);
+    background: var(--paper-card);
+  }
+  .search-form input {
+    border: 0;
+    padding: 22px 22px;
+    font-family: var(--sans);
+    font-size: 22px;
+    letter-spacing: -0.012em;
+    background: transparent;
+    color: var(--ink);
+    outline: none;
+    width: 100%;
+  }
+  .search-form input::placeholder { color: var(--ink-faint); font-style: italic; }
+  .search-form button {
+    border: 0;
+    border-left: 1.5px solid var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+    padding: 0 32px;
+    font-family: var(--sans); font-weight: 700; font-size: 13.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 12px;
+    transition: background .15s;
+  }
+  .search-form button:hover { background: var(--stamp-blue); }
+
+  .search-examples {
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-mute);
+  }
+  .search-examples .lbl { letter-spacing: 0.04em; text-transform: uppercase; font-size: 11px; }
+  .search-examples a {
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    background: var(--paper-card);
+    color: var(--ink);
+    border-radius: 2px;
+    transition: background .12s, color .12s, border-color .12s;
+  }
+  .search-examples a:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  /* Live registry stats — under hero */
+  .stats {
+    margin-top: 56px;
+    padding: 24px 0;
+    border-top: 1.5px solid var(--ink);
+    border-bottom: 1.5px solid var(--ink);
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
+  }
+  .stats .item {
+    padding: 4px 24px 4px 0;
+    border-right: 1px solid var(--line);
+    display: flex; flex-direction: column;
+    gap: 4px;
+  }
+  .stats .item:last-child { border-right: 0; }
+  .stats .item .label { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-mute); }
+  .stats .item .v { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; font-family: var(--mono); font-feature-settings: "tnum"; color: var(--ink); }
+  .stats .item .sub { font-size: 12px; color: var(--ink-mute); font-family: var(--mono); }
+  .stats .item.live .v { color: var(--stamp-blue); display: flex; align-items: baseline; gap: 8px; }
+  .stats .item.live .v::before {
+    content: ""; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--stamp-blue); display: inline-block;
+    animation: livePulse 1.6s infinite alternate;
+  }
+  @keyframes livePulse { from { opacity: 0.4; } to { opacity: 1; } }
+
+  /* ===== Sample result preview ===== */
+  .preview-section { padding: 48px 0 64px; }
+  .preview-section .meta {
+    display: flex; align-items: center; gap: 16px;
+    font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--ink-mute);
+    margin-bottom: 14px;
+  }
+  .preview-section .meta::before {
+    content: "→"; color: var(--stamp-blue); font-weight: 600;
+  }
+  .preview-section h3 { font-size: 22px; max-width: 30ch; margin-bottom: 28px; }
+
+  .record-card {
+    background: var(--white);
+    border: 1.5px solid var(--ink);
+    display: grid;
+    grid-template-columns: 1fr 240px;
+    gap: 0;
+  }
+  .record-card .main { padding: 36px 40px; display: flex; flex-direction: column; gap: 16px; }
+  .record-card .stamp-col {
+    border-left: 1px dashed var(--line);
+    padding: 32px 28px;
+    background: var(--paper-card);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px;
+  }
+  .record-card .stamp-col svg { width: 180px; height: 180px; }
+  .record-card .stamp-col .stamp-meta {
+    font-family: var(--mono); font-size: 11px;
+    letter-spacing: 0.04em; color: var(--ink-mute);
+    text-align: center; line-height: 1.5;
+  }
+
+  .record-card .reg-no {
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    color: var(--ink-mute);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .record-card .reg-no strong { color: var(--ink); }
+  .record-card .name {
+    font-size: 52px;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 0.95;
+  }
+  .record-card .sublabel {
+    color: var(--ink-soft);
+    font-size: 15.5px;
+    max-width: 50ch;
+    line-height: 1.5;
+  }
+  .record-card .keys {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+    margin-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .record-card .keys .kv { padding: 14px 0; grid-template-columns: 160px 1fr; border-bottom: 1px solid var(--line); }
+  .record-card .keys .kv:nth-child(odd) { padding-right: 24px; border-right: 1px solid var(--line); }
+  .record-card .keys .kv:nth-child(even) { padding-left: 24px; }
+  .record-card .actions { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
+  .record-card .actions .lnk { color: var(--ink-mute); font-family: var(--mono); font-size: 12px; }
+
+  /* ===== Three stamps ===== */
+  .marks { padding: 80px 0 64px; }
+  .marks-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 0;
+    border-top: 1.5px solid var(--ink);
+    border-bottom: 1.5px solid var(--ink);
+  }
+  .mark-cell {
+    padding: 48px 36px 40px;
+    border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; align-items: flex-start; gap: 18px;
+  }
+  .mark-cell:last-child { border-right: 0; }
+  .mark-cell .stamp-wrap {
+    width: 100%;
+    display: flex; justify-content: center;
+    padding: 8px 0 16px;
+  }
+  .mark-cell svg { width: 200px; height: 200px; }
+  .mark-cell .row1 { display: flex; align-items: baseline; gap: 14px; }
+  .mark-cell .row1 .index { font-family: var(--mono); font-size: 11px; color: var(--ink-mute); letter-spacing: 0.06em; }
+  .mark-cell h3 { font-size: 24px; }
+  .mark-cell h3.blue { color: var(--stamp-blue); }
+  .mark-cell h3.grey { color: var(--ink-mute); }
+  .mark-cell h3.red  { color: var(--stamp-red); }
+  .mark-cell .desc { color: var(--ink-soft); font-size: 14.5px; line-height: 1.5; max-width: 32ch; }
+  .mark-cell .meta {
+    margin-top: auto; padding-top: 18px;
+    border-top: 1px solid var(--line);
+    width: 100%;
+    display: flex; justify-content: space-between;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em;
+    color: var(--ink-mute);
+  }
+
+  /* ===== Recent register entries ===== */
+  .recent { padding: 64px 0 48px; }
+  .recent-table-wrap {
+    background: var(--white);
+    border: 1px solid var(--line);
+  }
+  .recent-table { width: 100%; border-collapse: collapse; }
+  .recent-table thead th {
+    text-align: left;
+    font-family: var(--mono); font-size: 10.5px;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--ink-mute); font-weight: 500;
+    padding: 14px 16px;
+    background: var(--paper-card);
+    border-bottom: 1.5px solid var(--ink);
+  }
+  .recent-table thead th.r { text-align: right; }
+  .recent-table tbody td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+    vertical-align: middle;
+  }
+  .recent-table tbody tr:last-child td { border-bottom: 0; }
+  .recent-table tbody tr:hover td { background: var(--paper-card); cursor: pointer; }
+  .recent-table .mono { font-family: var(--mono); font-size: 12.5px; }
+  .recent-table .num { font-family: var(--mono); font-size: 12px; color: var(--ink-mute); }
+  .recent-table .r { text-align: right; }
+  .recent-table .who { display: flex; flex-direction: column; gap: 2px; }
+  .recent-table .who .a { font-size: 11.5px; color: var(--ink-mute); font-family: var(--mono); }
+  .recent-foot {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 16px;
+    background: var(--paper-card);
+    border-top: 1px solid var(--line);
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em;
+    color: var(--ink-mute);
+  }
+
+  /* ===== How it works (formal) ===== */
+  .how { padding: 80px 0; background: var(--paper-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .how .how-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 80px; align-items: start; }
+  .how h2 em { color: var(--stamp-blue); }
+  .how .preamble { font-size: 17px; color: var(--ink-soft); margin-top: 22px; max-width: 38ch; line-height: 1.55; }
+  .how .preamble .ref { font-family: var(--mono); font-size: 12px; color: var(--stamp-blue); }
+  .steps { display: flex; flex-direction: column; counter-reset: step; }
+  .step {
+    display: grid; grid-template-columns: 64px 1fr auto;
+    gap: 28px;
+    padding: 24px 0;
+    border-top: 1px solid var(--ink);
+    align-items: start;
+  }
+  .step:last-child { border-bottom: 1px solid var(--ink); }
+  .step .n {
+    font-family: var(--mono); font-weight: 600;
+    font-size: 13px; letter-spacing: 0.04em;
+    color: var(--stamp-blue);
+  }
+  .step h4 { font-size: 19px; margin-bottom: 6px; letter-spacing: -0.01em; }
+  .step p { color: var(--ink-soft); font-size: 14.5px; line-height: 1.55; max-width: 48ch; }
+  .step .clause {
+    font-family: var(--mono); font-size: 10.5px;
+    letter-spacing: 0.04em; color: var(--ink-mute);
+    border: 1px solid var(--line); padding: 4px 9px;
+    white-space: nowrap;
+  }
+
+  /* ===== Audit ===== */
+  .audit { padding: 72px 0; }
+  .audit-card {
+    background: var(--white);
+    border: 1.5px solid var(--ink);
+  }
+  .audit-head {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    padding: 28px 32px;
+    border-bottom: 1.5px solid var(--ink);
+    background: var(--paper-card);
+    align-items: center;
+  }
+  .audit-head .id .label-top {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+  .audit-head .id h3 { margin-top: 10px; font-size: 28px; max-width: 22ch; }
+  .audit-head .stat {
+    display: flex; flex-direction: column; align-items: flex-end;
+    gap: 4px;
+  }
+  .audit-head .stat .big {
+    font-size: 64px; font-weight: 700; letter-spacing: -0.03em;
+    line-height: 1; color: var(--stamp-red);
+    font-family: var(--mono); font-feature-settings: "tnum";
+  }
+  .audit-head .stat .meta {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--ink-mute);
+    text-align: right;
+  }
+
+  .audit-rows .ledger { padding: 0 32px; }
+  .audit-rows .ledger td { padding: 14px 12px; font-size: 14px; }
+  .audit-rows .ledger td.title { font-weight: 600; letter-spacing: -0.012em; }
+  .audit-rows .ledger td .a { font-size: 12px; color: var(--ink-mute); margin-top: 2px; font-family: var(--mono); }
+  .audit-rows .ledger tr.is-flat td:not(.num) { color: var(--ink-mute); }
+  .audit-rows .ledger tr.is-flat td.title { color: var(--ink-soft); }
+  .audit-rows .ledger tr.is-verified td.title { color: var(--ink); }
+  .audit-rows .ledger .right { text-align: right; }
+  .audit-rows .ledger thead { display: none; }
+  .audit-rows .ledger tr:first-child td { padding-top: 18px; }
+
+  .audit-foot {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 22px 32px;
+    background: var(--paper-card);
+    border-top: 1.5px solid var(--ink);
+    font-family: var(--mono); font-size: 12px;
+    color: var(--ink-mute);
+  }
+
+  /* ===== Process / Use the data ===== */
+  .columns {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+    border-top: 1.5px solid var(--ink);
+    border-bottom: 1.5px solid var(--ink);
+  }
+  .columns .col {
+    padding: 48px 40px;
+    border-right: 1px solid var(--line);
+  }
+  .columns .col:last-child { border-right: 0; }
+  .columns h3 { font-size: 26px; margin-bottom: 14px; }
+  .columns p { color: var(--ink-soft); line-height: 1.55; max-width: 44ch; }
+  .columns .feats {
+    list-style: none; padding: 0; margin: 28px 0 0;
+    border-top: 1px solid var(--line);
+  }
+  .columns .feats li {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 32px 1fr auto;
+    gap: 16px;
+    align-items: baseline;
+  }
+  .columns .feats li .num { font-family: var(--mono); font-size: 11px; color: var(--ink-mute); }
+  .columns .feats li .n { font-weight: 500; font-size: 14.5px; }
+  .columns .feats li .meta { font-family: var(--mono); font-size: 11px; color: var(--ink-mute); }
+
+  /* API code block */
+  .api-block {
+    margin-top: 24px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.6;
+    padding: 20px 22px;
+    overflow-x: auto;
+  }
+  .api-block .c-comment { color: rgba(245,241,232,0.45); }
+  .api-block .c-method { color: #B8C9E0; }
+  .api-block .c-string { color: #C9D6B0; }
+  .api-block .c-key { color: #E5C97C; }
+
+  /* CTA */
+  .cta-band { padding: 72px 0 88px; background: var(--ink); color: var(--paper); position: relative; overflow: hidden; }
+  .cta-band .grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 64px; align-items: center; }
+  .cta-band h2 { color: var(--paper); font-size: 60px; line-height: 1; max-width: 12ch; }
+  .cta-band h2 em { color: #B8C9E0; }
+  .cta-band p { color: rgba(245,241,232,0.7); line-height: 1.55; }
+  .cta-band .btn { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+  .cta-band .btn:hover { background: #fff; }
+  .cta-band .btn.ghost { background: transparent; color: var(--paper); border-color: var(--paper); }
+  .cta-band .btn.ghost:hover { background: var(--paper); color: var(--ink); }
+  .cta-band .actions { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+  .cta-band .actions .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .cta-band .actions p { margin: 0; max-width: 36ch; font-size: 14.5px; }
+
+</style>
+</head>
+<body>
+
+<!-- ============ GOV BAR ============ -->
+<div class="gov-bar" data-screen-label="Top">
+  <div class="wrap">
+    <div class="left">
+      <span class="crest"></span>
+      <span>Origin · A community-run register of human-made music</span>
+      <span style="opacity:.55;">·</span>
+      <span style="opacity:.7;">est. 2026 · audited annually</span>
+    </div>
+    <div class="right">
+      <span style="opacity:.7;">Status</span>
+      <span style="color:#C9D6B0;">● All systems operational</span>
+      <a href="#">Standards</a>
+      <a href="#">Press</a>
+      <a href="#">Sign in</a>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MASTHEAD ============ -->
+<header class="masthead" data-screen-label="Masthead">
+  <div class="masthead-inner">
+    <a href="landing.html" class="brand">
+      <span class="word">Origin</span>
+      <span class="sub">The Public Register</span>
+    </a>
+    <nav class="nav">
+      <a href="#" class="active">Search</a>
+      <a href="#register">The Register</a>
+      <a href="#audits">Audits</a>
+      <a href="#how">How verification works</a>
+      <a href="#api">For developers</a>
+    </nav>
+    <div class="right">
+      <a href="verify.html" class="btn-link">Claim a profile →</a>
+      <a href="verify.html" class="btn sm">Verify your music</a>
+    </div>
+  </div>
+</header>
+
+<!-- ============ HERO ============ -->
+<section class="hero" data-screen-label="Hero · Search">
+  <div class="wrap">
+    <div class="eyebrow">
+      <span class="crest"></span>
+      <span>§ 01 · A public register</span>
+      <span class="dotsep">/</span>
+      <span>Volume I · entry № 1,284,109</span>
+    </div>
+
+    <h1>Look up<br>who made<br>the <span class="ink-blue">music</span>.</h1>
+
+    <p class="lede">
+      Origin is the public register of human-made music. Search any artist, ISRC, or streaming URL — we'll tell you who attested to it, when, and on whose witness.
+    </p>
+
+    <form class="search-form" onsubmit="event.preventDefault(); window.location.href='artist.html';">
+      <label class="field-label" for="q">Search</label>
+      <input id="q" type="text" placeholder="Try an artist name, an ISRC, or a Spotify / Bandcamp URL…" autocomplete="off">
+      <button type="submit">
+        Look up
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </form>
+
+    <div class="search-examples">
+      <span class="lbl">Try:</span>
+      <a href="artist.html">Móra Lindqvist</a>
+      <a href="artist.html">SE-ABC-26-00041</a>
+      <a href="artist.html">open.spotify.com/album/2K7xL…</a>
+      <a href="artist.html">bandcamp.com/album/field-notes…</a>
+    </div>
+
+    <div class="stats">
+      <div class="item live">
+        <span class="label">Records on file</span>
+        <span class="v tnum">1,284,109</span>
+        <span class="sub">+ 427 in the past 24 hrs</span>
+      </div>
+      <div class="item">
+        <span class="label">Verified artists</span>
+        <span class="v tnum">38,402</span>
+        <span class="sub">across 47 countries</span>
+      </div>
+      <div class="item">
+        <span class="label">Legacy catalog</span>
+        <span class="v tnum">16.8M</span>
+        <span class="sub">released before 2023</span>
+      </div>
+      <div class="item">
+        <span class="label">Disputed entries</span>
+        <span class="v tnum" style="color:var(--stamp-red);">24</span>
+        <span class="sub">under review</span>
+      </div>
+      <div class="item">
+        <span class="label">Last audit</span>
+        <span class="v tnum" style="font-size:22px; padding-top:4px;">2026·04·08</span>
+        <span class="sub">Soil &amp; Stem Co.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SAMPLE RESULT ============ -->
+<section class="preview-section" data-screen-label="Sample Result">
+  <div class="wrap">
+    <div class="meta">
+      <span>Sample result</span>
+      <span class="dotsep">/</span>
+      <span>How records appear</span>
+      <span class="dotsep">/</span>
+      <span>Query: "Móra Lindqvist"</span>
+    </div>
+
+    <div class="record-card">
+      <div class="main">
+        <div class="reg-no">
+          <span>REGISTRY №</span>
+          <strong>01 · 284 · 109</strong>
+          <span class="dotsep">·</span>
+          <span>FILED L &mdash; LINDQVIST, M.</span>
+          <span class="dotsep">·</span>
+          <span>VOL. I</span>
+        </div>
+        <h2 class="name">Móra Lindqvist</h2>
+        <p class="sublabel">
+          Performer, composer. Verified human origin. Active 2017 — present. Operating principally from Visby, Gotland (SE).
+        </p>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <span class="pill blue"><span class="dot"></span>Verified · Human Origin</span>
+          <span class="pill ink">4 LPs · 2 EPs</span>
+          <span class="pill grey">Witnessed by Norm Editions</span>
+        </div>
+        <div class="keys">
+          <div class="kv">
+            <span class="k">Legal name</span>
+            <span class="v">Móra Anna-Lisa Lindqvist</span>
+          </div>
+          <div class="kv">
+            <span class="k">ISNI</span>
+            <span class="v mono">0000 0004 8221 7193</span>
+          </div>
+          <div class="kv">
+            <span class="k">Country</span>
+            <span class="v">SE · Sweden</span>
+          </div>
+          <div class="kv">
+            <span class="k">First attested</span>
+            <span class="v mono">2024·06·08</span>
+          </div>
+          <div class="kv">
+            <span class="k">Distributor</span>
+            <span class="v">Norm Editions</span>
+          </div>
+          <div class="kv">
+            <span class="k">Last filing</span>
+            <span class="v mono">2026·04·11 · 14:22 UTC</span>
+          </div>
+        </div>
+        <div class="actions" style="margin-top:18px;">
+          <a href="artist.html" class="btn">Open full record →</a>
+          <a href="#" class="btn ghost">Download attestation (PDF)</a>
+          <span class="lnk" style="margin-left:12px;">SHA · 0x7c1a · charter v.2026.04</span>
+        </div>
+      </div>
+      <div class="stamp-col">
+        <!-- Passport-style stamp · BLUE -->
+        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Origin · Registered · Human Origin">
+          <defs>
+            <path id="s-top" d="M 22,100 A 78,78 0 0 1 178,100" fill="none"/>
+            <path id="s-bot" d="M 25,100 A 75,75 0 0 0 175,100" fill="none"/>
+          </defs>
+          <g transform="rotate(-7 100 100)">
+            <!-- Stamp ring -->
+            <circle cx="100" cy="100" r="92" fill="none" stroke="#1F8A5B" stroke-width="2.5"/>
+            <circle cx="100" cy="100" r="86" fill="none" stroke="#1F8A5B" stroke-width="0.8"/>
+            <!-- inner double border with serial dots -->
+            <circle cx="100" cy="100" r="78" fill="none" stroke="#1F8A5B" stroke-width="1"/>
+            <!-- text on top arc -->
+            <text font-family="IBM Plex Mono, monospace" font-size="9.5" letter-spacing="3" fill="#1F8A5B" font-weight="500">
+              <textPath href="#s-top" startOffset="50%" text-anchor="middle">★ REGISTERED · HUMAN ORIGIN ★</textPath>
+            </text>
+            <!-- text on bottom arc -->
+            <text font-family="IBM Plex Mono, monospace" font-size="8" letter-spacing="2.5" fill="#1F8A5B" font-weight="400">
+              <textPath href="#s-bot" startOffset="50%" text-anchor="middle">ORIGIN · THE PUBLIC REGISTER · 2026</textPath>
+            </text>
+            <!-- Inner pulse line (small homage to V2) -->
+            <g transform="translate(50 92)">
+              <path d="M 0 8 L 24 8 L 30 2 L 36 14 L 42 5 L 48 8 L 100 8"
+                    fill="none" stroke="#1F8A5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+            <!-- wordmark center -->
+            <text x="100" y="78" text-anchor="middle"
+                  font-family="Public Sans, Helvetica, sans-serif"
+                  font-size="22" font-weight="700"
+                  fill="#1F8A5B" letter-spacing="-0.8">ORIGIN</text>
+            <!-- serial -->
+            <text x="100" y="122" text-anchor="middle"
+                  font-family="IBM Plex Mono, monospace"
+                  font-size="9" letter-spacing="1.5" fill="#1F8A5B">№ 01·284·109</text>
+            <text x="100" y="136" text-anchor="middle"
+                  font-family="IBM Plex Mono, monospace"
+                  font-size="8" letter-spacing="2" fill="#1F8A5B">2026·04·11</text>
+          </g>
+        </svg>
+        <div class="stamp-meta">
+          ATTESTED 2026 · 04 · 11<br>
+          witness: Norm Editions
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ THE THREE MARKS ============ -->
+<section class="marks" id="mark" data-screen-label="The Mark">
+  <div class="wrap">
+    <div class="s-head">
+      <div class="left">
+        <div class="sx">
+          <span class="num">§ 02</span>
+          <span class="dotsep">/</span>
+          <span>The Origin Mark</span>
+        </div>
+        <h2>One mark, three states. <br>Each one is a public record.</h2>
+      </div>
+      <div class="right">
+        The Origin mark certifies a chain of custody, not a piece of music. Each state corresponds to a precise legal claim filed in the register. The mark may be reproduced freely under the terms of the Origin Charter, §4.1.
+      </div>
+    </div>
+  </div>
+
+  <div class="marks-grid">
+    <!-- Verified -->
+    <div class="mark-cell">
+      <div class="row1">
+        <span class="index">01</span>
+        <h3 class="blue">Registered.</h3>
+      </div>
+      <div class="stamp-wrap">
+        <!-- BLUE STAMP -->
+        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <path id="mb-top" d="M 22,100 A 78,78 0 0 1 178,100" fill="none"/>
+            <path id="mb-bot" d="M 25,100 A 75,75 0 0 0 175,100" fill="none"/>
+          </defs>
+          <g transform="rotate(-6 100 100)">
+            <circle cx="100" cy="100" r="92" fill="none" stroke="#1F8A5B" stroke-width="2.5"/>
+            <circle cx="100" cy="100" r="86" fill="none" stroke="#1F8A5B" stroke-width="0.8"/>
+            <circle cx="100" cy="100" r="78" fill="none" stroke="#1F8A5B" stroke-width="1"/>
+            <text font-family="IBM Plex Mono, monospace" font-size="9.5" letter-spacing="3" fill="#1F8A5B" font-weight="500">
+              <textPath href="#mb-top" startOffset="50%" text-anchor="middle">★ REGISTERED · HUMAN ORIGIN ★</textPath>
+            </text>
+            <text font-family="IBM Plex Mono, monospace" font-size="8" letter-spacing="2.5" fill="#1F8A5B">
+              <textPath href="#mb-bot" startOffset="50%" text-anchor="middle">ORIGIN · THE PUBLIC REGISTER · 2026</textPath>
+            </text>
+            <g transform="translate(50 92)">
+              <path d="M 0 8 L 24 8 L 30 2 L 36 14 L 42 5 L 48 8 L 100 8"
+                    fill="none" stroke="#1F8A5B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+            <text x="100" y="78" text-anchor="middle" font-family="Public Sans, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#1F8A5B" letter-spacing="-0.8">ORIGIN</text>
+            <text x="100" y="122" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" letter-spacing="1.5" fill="#1F8A5B">№ 01·284·109</text>
+            <text x="100" y="136" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" letter-spacing="2" fill="#1F8A5B">2026·04·11</text>
+          </g>
+        </svg>
+      </div>
+      <p class="desc">The artist has claimed their profile and signed a public attestation that this work was made by humans. Witnessed and dated. Most works in the register hold this state.</p>
+      <div class="meta">
+        <span>1,267,886 records</span>
+        <span>Free</span>
+      </div>
+    </div>
+
+    <!-- Legacy -->
+    <div class="mark-cell">
+      <div class="row1">
+        <span class="index">02</span>
+        <h3 class="grey">Legacy.</h3>
+      </div>
+      <div class="stamp-wrap">
+        <!-- GREY STAMP -->
+        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <path id="mg-top" d="M 22,100 A 78,78 0 0 1 178,100" fill="none"/>
+            <path id="mg-bot" d="M 25,100 A 75,75 0 0 0 175,100" fill="none"/>
+          </defs>
+          <g transform="rotate(-3 100 100)">
+            <circle cx="100" cy="100" r="92" fill="none" stroke="#6F6A60" stroke-width="2.5"/>
+            <circle cx="100" cy="100" r="86" fill="none" stroke="#6F6A60" stroke-width="0.8"/>
+            <circle cx="100" cy="100" r="78" fill="none" stroke="#6F6A60" stroke-width="1"/>
+            <text font-family="IBM Plex Mono, monospace" font-size="9.5" letter-spacing="3" fill="#6F6A60" font-weight="500">
+              <textPath href="#mg-top" startOffset="50%" text-anchor="middle">★ LEGACY · PRE-2023 ORIGIN ★</textPath>
+            </text>
+            <text font-family="IBM Plex Mono, monospace" font-size="8" letter-spacing="2.5" fill="#6F6A60">
+              <textPath href="#mg-bot" startOffset="50%" text-anchor="middle">ORIGIN · THE PUBLIC REGISTER · 2026</textPath>
+            </text>
+            <g transform="translate(50 92)">
+              <path d="M 0 8 L 24 8 L 30 2 L 36 14 L 42 5 L 48 8 L 100 8"
+                    fill="none" stroke="#6F6A60" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"
+                    stroke-dasharray="3 2"/>
+            </g>
+            <text x="100" y="78" text-anchor="middle" font-family="Public Sans, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#6F6A60" letter-spacing="-0.8">ORIGIN</text>
+            <text x="100" y="122" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" letter-spacing="1.5" fill="#6F6A60">LEGACY</text>
+            <text x="100" y="136" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" letter-spacing="2" fill="#6F6A60">PRE · 2023</text>
+          </g>
+        </svg>
+      </div>
+      <p class="desc">Released before 1 Jan 2023 — predates the generative-AI flood. Verified by date and distribution record, automatically. Living artists may upgrade to Registered at any time.</p>
+      <div class="meta">
+        <span>16.8M records</span>
+        <span>Automatic</span>
+      </div>
+    </div>
+
+    <!-- Disputed -->
+    <div class="mark-cell">
+      <div class="row1">
+        <span class="index">03</span>
+        <h3 class="red">Disputed.</h3>
+      </div>
+      <div class="stamp-wrap">
+        <!-- RED STAMP -->
+        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <path id="mr-top" d="M 22,100 A 78,78 0 0 1 178,100" fill="none"/>
+            <path id="mr-bot" d="M 25,100 A 75,75 0 0 0 175,100" fill="none"/>
+          </defs>
+          <g transform="rotate(8 100 100)">
+            <circle cx="100" cy="100" r="92" fill="none" stroke="#9C2A2A" stroke-width="2.5"/>
+            <circle cx="100" cy="100" r="86" fill="none" stroke="#9C2A2A" stroke-width="0.8"/>
+            <circle cx="100" cy="100" r="78" fill="none" stroke="#9C2A2A" stroke-width="1"/>
+            <text font-family="IBM Plex Mono, monospace" font-size="9.5" letter-spacing="3" fill="#9C2A2A" font-weight="500">
+              <textPath href="#mr-top" startOffset="50%" text-anchor="middle">★ DISPUTED · UNDER REVIEW ★</textPath>
+            </text>
+            <text font-family="IBM Plex Mono, monospace" font-size="8" letter-spacing="2.5" fill="#9C2A2A">
+              <textPath href="#mr-bot" startOffset="50%" text-anchor="middle">ORIGIN · THE PUBLIC REGISTER · 2026</textPath>
+            </text>
+            <g transform="translate(50 92)">
+              <path d="M 0 8 L 100 8" fill="none" stroke="#9C2A2A" stroke-width="1.6" stroke-linecap="round"/>
+            </g>
+            <text x="100" y="78" text-anchor="middle" font-family="Public Sans, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#9C2A2A" letter-spacing="-0.8">ORIGIN</text>
+            <text x="100" y="122" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" letter-spacing="1.5" fill="#9C2A2A">DISPUTED</text>
+            <text x="100" y="136" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="8" letter-spacing="2" fill="#9C2A2A">REVIEW · 2026</text>
+          </g>
+        </svg>
+      </div>
+      <p class="desc">A counter-claim has been filed against this record, or our auditors have flagged it for review. Public reasoning is attached. Stays disputed until the original signatory responds.</p>
+      <div class="meta">
+        <span>24 records</span>
+        <span>Open dispute</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HOW IT WORKS ============ -->
+<section class="how" id="how" data-screen-label="How It Works">
+  <div class="wrap">
+    <div class="how-grid">
+      <div>
+        <div class="sx" style="display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-mute);">
+          <span style="color:var(--ink);font-weight:600;">§ 03</span>
+          <span class="dotsep">/</span>
+          <span>How verification works</span>
+        </div>
+        <h2 style="margin-top:16px;">Four clauses. <em>No magic.</em></h2>
+        <p class="preamble">
+          The register does not claim to detect AI. It records a chain of custody, attested by a real person with a real career and something to lose by lying. The full procedure is set out in the <a href="#" class="btn-link">Origin Charter v.2026.04</a>.
+        </p>
+        <p class="preamble">
+          <span class="ref">§ 4.2.1 — § 4.2.4</span>
+        </p>
+        <div style="margin-top:24px;">
+          <a href="verify.html" class="btn">Start verification →</a>
+        </div>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <span class="n">§ 4.2.1</span>
+          <div>
+            <h4>The signatory establishes identity.</h4>
+            <p>By way of a verified distributor account (Bandcamp, DistroKid, CD Baby, Spotify-for-Artists) or a notarised letter of standing, matched against the catalogue under the same name.</p>
+          </div>
+          <span class="clause">~ 5 min</span>
+        </div>
+        <div class="step">
+          <span class="n">§ 4.2.2</span>
+          <div>
+            <h4>The signatory signs an attestation.</h4>
+            <p>“The works listed below were made by human beings. No part of the composition, performance, lyrics, or vocals was generated by an artificial-intelligence system.” Signed, witnessed, dated, public.</p>
+          </div>
+          <span class="clause">~ 2 min</span>
+        </div>
+        <div class="step">
+          <span class="n">§ 4.2.3</span>
+          <div>
+            <h4>A witness countersigns.</h4>
+            <p>The signatory's distributor, label, or notary countersigns the attestation. The witness key is published alongside the record. The witness is liable, jointly and severally, for material misstatements.</p>
+          </div>
+          <span class="clause">~ instant</span>
+        </div>
+        <div class="step">
+          <span class="n">§ 4.2.4</span>
+          <div>
+            <h4>The record is filed.</h4>
+            <p>Origin assigns a registry number, mints the official mark, and the entry becomes part of the public record. Anybody — listener, agency, journalist — may look it up, free of charge, forever.</p>
+          </div>
+          <span class="clause">~ instant</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ REGISTER TODAY ============ -->
+<section class="recent" id="register" data-screen-label="The Register">
+  <div class="wrap">
+    <div class="s-head">
+      <div class="left">
+        <div class="sx">
+          <span class="num">§ 04</span>
+          <span class="dotsep">/</span>
+          <span>Recent filings</span>
+        </div>
+        <h2>The register, today.</h2>
+      </div>
+      <div class="right">
+        Every filing in Origin is public on the day it is made. Below: the latest twelve. Every column links to the source. The register may be exported, in full, as a CSV.
+      </div>
+    </div>
+
+    <div class="recent-table-wrap">
+      <table class="recent-table">
+        <thead>
+          <tr>
+            <th style="width:140px;">№</th>
+            <th>Signatory · Work</th>
+            <th style="width:170px;">ISRC</th>
+            <th style="width:130px;">Witness</th>
+            <th style="width:120px;">Attested</th>
+            <th style="width:130px;" class="r">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="num">01·284·109</td>
+            <td><a href="artist.html" style="text-decoration:underline; text-underline-offset:3px; text-decoration-color:var(--line-bold);">Móra Lindqvist</a> <span class="dim">— Field Notes for a Quiet Country, LP</span></td>
+            <td class="mono">SE-ABC-26-00041</td>
+            <td>Norm Editions</td>
+            <td class="mono">2026·04·11</td>
+            <td class="r"><span class="pill blue"><span class="dot"></span>Registered</span></td>
+          </tr>
+          <tr>
+            <td class="num">01·284·108</td>
+            <td>The Slow Carpenters <span class="dim">— House Music for Houses, EP</span></td>
+            <td class="mono">US-XYZ-25-09832</td>
+            <td>Self</td>
+            <td class="mono">2026·04·11</td>
+            <td class="r"><span class="pill blue"><span class="dot"></span>Registered</span></td>
+          </tr>
+          <tr>
+            <td class="num">01·284·107</td>
+            <td>Yusuf Aydın Trio <span class="dim">— Sessions at the Bosphorus, LP</span></td>
+            <td class="mono">TR-IST-19-00211</td>
+            <td>Bosphorus Rec.</td>
+            <td class="mono">automatic</td>
+            <td class="r"><span class="pill grey"><span class="dot"></span>Legacy</span></td>
+          </tr>
+          <tr>
+            <td class="num">01·284·106</td>
+            <td>Nadège Bonnier <span class="dim">— Eaux Plates, LP</span></td>
+            <td class="mono">FR-PAR-26-00118</td>
+            <td>Petit Salon</td>
+            <td class="mono">2026·04·10</td>
+            <td class="r"><span class="pill blue"><span class="dot"></span>Registered</span></td>
+          </tr>
+          <tr>
+            <td class="num">01·284·105</td>
+            <td>Hollow Lake <span class="dim">— Pinegrove Demos, EP</span></td>
+            <td class="mono">CA-MTL-22-08109</td>
+            <td>—</td>
+            <td class="mono">automatic</td>
+            <td class="r"><span class="pill grey"><span class="dot"></span>Legacy</span></td>
+          </tr>
+          <tr>
+            <td class="num">01·284·104</td>
+            <td>Eulalia Quintero <span class="dim">— Cancionero Cardinal, LP</span></td>
+            <td class="mono">ES-MAD-26-00077</td>
+            <td>Discos Trapecio</td>
+            <td class="mono">2026·04·10</td>
+            <td class="r"><span class="pill blue"><span class="dot"></span>Registered</span></td>
+          </tr>
+          <tr>
+            <td class="num">01·284·103</td>
+            <td>Wren Aoki Ensemble <span class="dim">— Eight Studies, Two Voices, LP</span></td>
+            <td class="mono">JP-TYO-26-00301</td>
+            <td>Bookend Records</td>
+            <td class="mono">2026·04·09</td>
+            <td class="r"><span class="pill blue"><span class="dot"></span>Registered</span></td>
+          </tr>
+          <tr>
+            <td class="num">01·284·102</td>
+            <td>Various — <i>Compilation, 2024</i> <span class="dim">— Carbon Atlas Vol. 1, 14 tracks</span></td>
+            <td class="mono">XX-CRB-24-00001</td>
+            <td>Various</td>
+            <td class="mono">2024·12·02</td>
+            <td class="r"><span class="pill red"><span class="dot"></span>Disputed</span></td>
+          </tr>
+          <tr>
+            <td class="num">01·284·101</td>
+            <td>Kasper Verlinde <span class="dim">— Tweede Helft, LP</span></td>
+            <td class="mono">NL-AMS-26-00204</td>
+            <td>Vlieg Records</td>
+            <td class="mono">2026·04·09</td>
+            <td class="r"><span class="pill blue"><span class="dot"></span>Registered</span></td>
+          </tr>
+          <tr>
+            <td class="num">01·284·100</td>
+            <td>Tunde Akinjide Quartet <span class="dim">— Iju Highlife, EP</span></td>
+            <td class="mono">NG-LOS-26-00018</td>
+            <td>Lagos Sound</td>
+            <td class="mono">2026·04·08</td>
+            <td class="r"><span class="pill blue"><span class="dot"></span>Registered</span></td>
+          </tr>
+          <tr>
+            <td class="num">01·284·099</td>
+            <td>Maja &amp; Saskia Bauer <span class="dim">— Tonband, LP</span></td>
+            <td class="mono">DE-BER-21-00811</td>
+            <td>—</td>
+            <td class="mono">automatic</td>
+            <td class="r"><span class="pill grey"><span class="dot"></span>Legacy</span></td>
+          </tr>
+          <tr>
+            <td class="num">01·284·098</td>
+            <td>Auriol O'Neill <span class="dim">— Stations of the Tide, LP</span></td>
+            <td class="mono">IE-DUB-26-00091</td>
+            <td>Loose Stone</td>
+            <td class="mono">2026·04·08</td>
+            <td class="r"><span class="pill blue"><span class="dot"></span>Registered</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="recent-foot">
+        <span>Showing 12 of 1,284,109 entries · ordered by attestation date (desc.)</span>
+        <a href="#" style="color:var(--ink);">Open the full ledger →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ AUDIT ============ -->
+<section class="audit" id="audits" data-screen-label="Audits">
+  <div class="wrap">
+    <div class="s-head">
+      <div class="left">
+        <div class="sx">
+          <span class="num">§ 05</span>
+          <span class="dotsep">/</span>
+          <span>Public audits</span>
+        </div>
+        <h2>What the streamers won't tell you.</h2>
+      </div>
+      <div class="right">
+        Each quarter, Origin's auditors run a major Spotify, Apple Music, or Tidal playlist through the register. Methodology and data are public. Audits are released on the second Tuesday of each quarter.
+      </div>
+    </div>
+
+    <div class="audit-card">
+      <div class="audit-head">
+        <div class="id">
+          <div class="label-top">Q1 / 2026 · published 14 Apr 2026 · audit № 06</div>
+          <h3>Spotify · <i>“Ambient Sleep”</i>. <br>312 tracks. We checked each one.</h3>
+        </div>
+        <div class="stat">
+          <div class="big">37%</div>
+          <div class="meta">114 of 312 tracks<br>have no human signatory</div>
+        </div>
+      </div>
+
+      <div class="audit-rows">
+        <table class="ledger" style="padding:0 16px;">
+          <tbody>
+            <tr class="is-flat">
+              <td class="num" style="width:64px;">01</td>
+              <td class="title" style="width:42%;">Soft Rain for Studying, Vol. 47<div class="a">"Sleep Garden" · no claimed artist · 2024</div></td>
+              <td><span class="pill red"><span class="dot"></span>No human signatory</span></td>
+              <td class="right num" style="width:140px;">11.4M plays</td>
+              <td class="right num" style="width:140px;">3:02:00</td>
+            </tr>
+            <tr class="is-flat">
+              <td class="num">02</td>
+              <td class="title">Forest Lullaby (Generated, Pt. 8)<div class="a">"Aurora Sounds" · no claimed artist · 2024</div></td>
+              <td><span class="pill red"><span class="dot"></span>No human signatory</span></td>
+              <td class="right num">9.8M plays</td>
+              <td class="right num">2:14:18</td>
+            </tr>
+            <tr class="is-flat">
+              <td class="num">03</td>
+              <td class="title">Deep Sleep Soundscape №217<div class="a">"NightCalm" · no claimed artist · 2025</div></td>
+              <td><span class="pill red"><span class="dot"></span>No human signatory</span></td>
+              <td class="right num">8.1M plays</td>
+              <td class="right num">2:00:00</td>
+            </tr>
+            <tr class="is-verified">
+              <td class="num">04</td>
+              <td class="title">A Year, Without Hurry · Side A<div class="a">Móra Lindqvist · 2024</div></td>
+              <td><span class="pill blue"><span class="dot"></span>Registered</span></td>
+              <td class="right num">5.3M plays</td>
+              <td class="right num">22:14</td>
+            </tr>
+            <tr class="is-flat">
+              <td class="num">05</td>
+              <td class="title">Calm Piano for Anxious Days<div class="a">"Hush Studio" · no claimed artist · 2024</div></td>
+              <td><span class="pill red"><span class="dot"></span>No human signatory</span></td>
+              <td class="right num">4.9M plays</td>
+              <td class="right num">1:42:08</td>
+            </tr>
+            <tr class="is-flat">
+              <td class="num">06</td>
+              <td class="title">Brown Noise Mountains (8 hrs)<div class="a">"Quiet Mind" · no claimed artist · 2025</div></td>
+              <td><span class="pill red"><span class="dot"></span>No human signatory</span></td>
+              <td class="right num">4.4M plays</td>
+              <td class="right num">8:00:00</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="audit-foot">
+        <span>114 of 312 tracks failed the register check · 41 hrs of audio analysed · methodology in § 5.1</span>
+        <a href="#" style="color:var(--ink);">Download full audit (PDF) ↓</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROCESS / API ============ -->
+<section id="api" data-screen-label="For Developers">
+  <div class="wrap">
+    <div class="s-head">
+      <div class="left">
+        <div class="sx">
+          <span class="num">§ 06</span>
+          <span class="dotsep">/</span>
+          <span>Use the data</span>
+        </div>
+        <h2>A public registry should be machine-readable.</h2>
+      </div>
+      <div class="right">
+        Every record in Origin is available via REST API, CSV export, and webhook. Free for personal and academic use; subscription-based for commercial sync &amp; licensing teams.
+      </div>
+    </div>
+  </div>
+
+  <div class="columns">
+    <div class="col">
+      <span class="label">For licensors</span>
+      <h3 style="margin-top:8px;">Safe-harbour licensing.</h3>
+      <p>AI-generated music is not copyrightable. License only from the registered catalogue and your spot, your show, your film sits on solid legal ground. Indemnity letters issued automatically with every export.</p>
+      <ul class="feats">
+        <li><span class="num">01</span><span class="n">Filtered CSV exports, daily</span><span class="meta">CSV · JSON · Parquet</span></li>
+        <li><span class="num">02</span><span class="n">Webhook on new attestation</span><span class="meta">POST · HMAC</span></li>
+        <li><span class="num">03</span><span class="n">Automatic indemnity letter</span><span class="meta">PDF · per query</span></li>
+        <li><span class="num">04</span><span class="n">Bulk lookup · up to 10K / call</span><span class="meta">REST · GraphQL</span></li>
+      </ul>
+      <div style="margin-top:24px;">
+        <a href="#" class="btn">Brief our team →</a>
+        <a href="#" class="btn-link" style="margin-left:14px;">Pricing</a>
+      </div>
+    </div>
+    <div class="col">
+      <span class="label">For developers</span>
+      <h3 style="margin-top:8px;">Free public API.</h3>
+      <p>The same endpoint that powers this site is available to anyone, free, with rate limits. No API key for &lt; 1,000 calls/day. Reference implementation in seven languages.</p>
+      <div class="api-block">
+<span class="c-comment"># Look up an ISRC</span><br>
+<span class="c-method">GET</span>  https://api.origin.fm/v1/works/<span class="c-string">SE-ABC-26-00041</span><br>
+<span class="c-comment"># → 200 OK</span><br>
+{<br>
+&nbsp;&nbsp;<span class="c-key">"id"</span>:           <span class="c-string">"01·284·109"</span>,<br>
+&nbsp;&nbsp;<span class="c-key">"status"</span>:       <span class="c-string">"registered"</span>,<br>
+&nbsp;&nbsp;<span class="c-key">"signatory"</span>:    <span class="c-string">"Móra Lindqvist"</span>,<br>
+&nbsp;&nbsp;<span class="c-key">"attested_at"</span>:  <span class="c-string">"2026-04-11T14:22:00Z"</span>,<br>
+&nbsp;&nbsp;<span class="c-key">"witness"</span>:      <span class="c-string">"Norm Editions"</span>,<br>
+&nbsp;&nbsp;<span class="c-key">"charter"</span>:      <span class="c-string">"v.2026.04"</span><br>
+}
+      </div>
+      <div style="margin-top:24px;">
+        <a href="#" class="btn">Read the docs →</a>
+        <a href="#" class="btn-link" style="margin-left:14px;">SDKs</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CTA ============ -->
+<section class="cta-band" data-screen-label="CTA">
+  <div class="wrap">
+    <div class="grid">
+      <h2>If you made it,<br><em>sign for it.</em></h2>
+      <div class="actions">
+        <p>Claiming a profile is free, takes about five minutes, and never expires. Once you're filed, every release you put out is signed for &mdash; and so is everything you've already made.</p>
+        <div class="row">
+          <a href="verify.html" class="btn">Verify your music →</a>
+          <a href="artist.html" class="btn ghost">See a sample record</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FOOT ============ -->
+<footer class="foot" data-screen-label="Footer">
+  <div class="wrap">
+    <div class="grid">
+      <div class="col-brand">
+        <span class="word">Origin</span>
+        <div class="sub">The Public Register</div>
+        <p style="margin-top:14px; color:rgba(245,241,232,0.7); font-size:14px; max-width:32ch;">
+          The public register of human-made music. Independent, not-for-profit, audited annually.
+        </p>
+        <p style="margin-top:20px; font-family:var(--mono); font-size:11px; color:rgba(245,241,232,0.5);">
+          17 Cromer Street, London WC1H 8LE
+        </p>
+      </div>
+      <div>
+        <h5>The Register</h5>
+        <ul>
+          <li><a href="#register">Browse</a></li>
+          <li><a href="verify.html">Verify your music</a></li>
+          <li><a href="#mark">The Mark</a></li>
+          <li><a href="#">Charter v.2026.04</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Audits</h5>
+        <ul>
+          <li><a href="#audits">Q1 2026 audit</a></li>
+          <li><a href="#">Methodology</a></li>
+          <li><a href="#">Methodology archive</a></li>
+          <li><a href="#">Soil &amp; Stem Co.</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Use the data</h5>
+        <ul>
+          <li><a href="#api">Public API</a></li>
+          <li><a href="#">CSV exports</a></li>
+          <li><a href="#">Webhooks</a></li>
+          <li><a href="#">SDKs · 7 langs</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Office</h5>
+        <ul>
+          <li><a href="#">About</a></li>
+          <li><a href="#">Press</a></li>
+          <li><a href="#">Disputes</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="bottom">
+      <span>© 2026 Origin Registry, Ltd. · Not-for-profit · Charter v.2026.04</span>
+      <span>Set in Public Sans &amp; IBM Plex Mono · Status all-green · Last audit 2026·04·08</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
