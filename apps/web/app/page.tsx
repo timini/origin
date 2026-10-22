@@ -351,6 +351,73 @@ export default function Home() {
           </div>
         </section>
       </main>
+
+      {/* Premium CC0 Licensed Public Footer */}
+      <footer className="foot">
+        <div className="wrap">
+          <div className="grid">
+            <div className="col-brand">
+              <span className="word">Origin</span>
+              <div className="sub">The Public Register of Human-Made Music</div>
+              <div className="cc0-notice">
+                <div className="cc0-badge-row">
+                  <span className="cc0-badge">CC0 Public Domain</span>
+                </div>
+                <p>
+                  MusicBrainz catalog data is dedicated to the public domain under CC0. All mappings, schemas, and verification records are published openly without restriction.
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <h5>Catalog</h5>
+              <ul>
+                <li><a href="/artists">Artists</a></li>
+                <li><a href="/releases">Releases</a></li>
+                <li><a href="/recordings">Recordings</a></li>
+                <li><a href="/isrcs">ISRC Ledger</a></li>
+              </ul>
+            </div>
+
+            <div>
+              <h5>Verification</h5>
+              <ul>
+                <li><a href="/verify">Sign Attestation</a></li>
+                <li><a href="/audit">Filing Status</a></li>
+                <li><a href="/disputes">Open Disputes</a></li>
+              </ul>
+            </div>
+
+            <div>
+              <h5>Data Sources</h5>
+              <ul>
+                <li><a href="https://musicbrainz.org" target="_blank" rel="noopener noreferrer">MusicBrainz</a></li>
+                <li><a href="https://metabrainz.org" target="_blank" rel="noopener noreferrer">MetaBrainz Foundation</a></li>
+                <li><a href="https://wikidata.org" target="_blank" rel="noopener noreferrer">Wikidata</a></li>
+              </ul>
+            </div>
+
+            <div>
+              <h5>Governance</h5>
+              <ul>
+                <li><a href="/charter">Origin Charter</a></li>
+                <li><a href="/docs/adr">ADR Ledger</a></li>
+                <li><a href="https://github.com/timini/origin" target="_blank" rel="noopener noreferrer">Source Code</a></li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="bottom">
+            <div>
+              <span>© 2026 Origin Project · Dedicated to the Public Domain under CC0 1.0</span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center" }}>
+              <span className="status-dot"></span>
+              <span>System Operational</span>
+            </div>
+          </div>
+        </div>
+      </footer>
     </>
   );
 }

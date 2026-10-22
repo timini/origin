@@ -1,0 +1,38 @@
+[
+  {
+    "name": "mbid",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "MusicBrainz Recording ID (UUID)"
+  },
+  {
+    "name": "title",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Title of the recording"
+  },
+  {
+    "name": "artist_mbid",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "MusicBrainz ID of the primary artist"
+  },
+  {
+    "name": "duration_ms",
+    "type": "INTEGER",
+    "mode": "NULLABLE",
+    "description": "Length of the audio recording in milliseconds"
+  },
+  {
+    "name": "status",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Verification status: legacy | verified | unverified | flagged"
+  },
+  {
+    "name": "updated_at",
+    "type": "TIMESTAMP",
+    "mode": "REQUIRED",
+    "description": "Last updated timestamp of this record"
+  }
+]

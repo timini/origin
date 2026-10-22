@@ -1,0 +1,52 @@
+[
+  {
+    "name": "entity_mbid",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "MusicBrainz ID (UUID) of the resolved entity"
+  },
+  {
+    "name": "entity_type",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Entity type: artist | release_group | release | recording"
+  },
+  {
+    "name": "external_ids",
+    "type": "RECORD",
+    "mode": "REPEATED",
+    "description": "Array of resolved external identifiers from different services",
+    "fields": [
+      {
+        "name": "service",
+        "type": "STRING",
+        "mode": "REQUIRED",
+        "description": "Streaming service: spotify | apple | youtube_music"
+      },
+      {
+        "name": "id",
+        "type": "STRING",
+        "mode": "REQUIRED",
+        "description": "The service-specific identifier (e.g. Spotify ID or track URL ID)"
+      },
+      {
+        "name": "source",
+        "type": "STRING",
+        "mode": "REQUIRED",
+        "description": "Source of resolution: etl | claim | wikidata"
+      },
+      {
+        "name": "confidence",
+        "type": "FLOAT",
+        "mode": "REQUIRED",
+        "description": "Resolution confidence score from 0.00 to 1.00"
+      }
+    ]
+  },
+  {
+    "name": "updated_at",
+    "type": "TIMESTAMP",
+    "mode": "REQUIRED",
+    "description": "Last updated timestamp of this record"
+  }
+]

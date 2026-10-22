@@ -100,71 +100,118 @@ This way: BigQuery does the heavy thinking, Firestore answers the UI, Spotify pr
 **BigQuery (warehouse — partitioned + clustered tables)**
 
 ```
-dataset: carbon_catalog
+dataset: pulse_catalog
 
 table: artists
-  artist_id STRING (Spotify ID, primary)
-  musicbrainz_id STRING
+  mbid STRING (MusicBrainz UUID, primary)
   name STRING
-  image_url STRING
-  career_start_date DATE
+  image_url STRING NULLABLE
+  career_start_date DATE NULLABLE
   status STRING                  -- legacy | verified | unverified | flagged
   claim_user_id STRING NULLABLE  -- Firebase UID if claimed
-  claimed_at TIMESTAMP
-  attestation_text STRING
+  claimed_at TIMESTAMP NULLABLE
+  attestation_text STRING NULLABLE
   updated_at TIMESTAMP
-  clustered by artist_id
+  clustered by mbid
 
-table: albums
-  album_id STRING
-  artist_id STRING
+table: release_groups
+  mbid STRING (MusicBrainz UUID, primary)
+  artist_mbid STRING
   title STRING
-  release_date DATE
-  cover_url STRING
-  status STRING
-  clustered by album_id, artist_id
+  type STRING NULLABLE           -- album | ep | single | other
+  updated_at TIMESTAMP
+  clustered by mbid
 
-table: tracks
-  isrc STRING
-  spotify_track_id STRING
-  album_id STRING
-  artist_id STRING
+table: releases
+  mbid STRING (MusicBrainz UUID, primary)
+  artist_mbid STRING
+  release_group_mbid STRING
   title STRING
-  release_date DATE
-  duration_ms INT64
+  release_date DATE NULLABLE
+  cover_url STRING NULLABLE
   status STRING
-  clustered by isrc, spotify_track_id
+  updated_at TIMESTAMP
+  partitioned monthly by release_date
+  clustered by mbid, artist_mbid
+
+table: recordings
+  mbid STRING (MusicBrainz UUID, primary)
+  title STRING
+  artist_mbid STRING
+  duration_ms INT64 NULLABLE
+  status STRING
+  updated_at TIMESTAMP
+  clustered by mbid
+
+table: isrcs
+  isrc STRING (secondary index join key)
+  recording_mbid STRING (Foreign Key to recordings)
+  clustered by ISRC
+
+table: urls
+  url STRING
+  entity_mbid STRING
+  entity_type STRING             -- artist | release | recording
+  link_type STRING               -- spotify | wikidata | discogs | bandcamp | etc.
+  updated_at TIMESTAMP
+  clustered by entity_mbid, link_type
+
+table: external_ids
+  entity_mbid STRING (MusicBrainz UUID)
+  entity_type STRING
+  external_ids ARRAY<STRUCT<
+    service STRING,              -- spotify | apple | youtube_music
+    id STRING,
+    source STRING,               -- etl | claim | wikidata
+    confidence FLOAT64
+  >>
+  updated_at TIMESTAMP
+  clustered by entity_mbid, entity_type
 
 table: streaming_links
-  entity_type STRING             -- artist | album | track
-  entity_id STRING
-  service STRING                 -- spotify | apple | youtube_music | bandcamp
-  url STRING
+  entity_mbid STRING (MusicBrainz UUID)
+  entity_type STRING
+  service STRING                 -- spotify | apple | youtube_music
+  url STRING NULLABLE            -- Null representing negative cache
+  confidence FLOAT64 NULLABLE
+  resolution_status STRING       -- ok | not_found | error
+  source STRING
   resolved_at TIMESTAMP
-  clustered by entity_type, entity_id
+  partitioned daily by DATE(resolved_at)
+  clustered by entity_mbid, service
 
 table: verification_events
-  event_id STRING
+  event_id STRING (UUID, primary)
+  entity_mbid STRING (MusicBrainz UUID)
   entity_type STRING
-  entity_id STRING
   new_status STRING
-  reason STRING
+  reason STRING NULLABLE
   actor STRING                   -- artist_claim | etl_legacy | admin | flag
   occurred_at TIMESTAMP
-  partition by DATE(occurred_at)
+  partitioned daily by DATE(occurred_at)
+  clustered by entity_mbid
+
+table: badges_staging
+  mbid STRING (MusicBrainz UUID, primary)
+  entity_type STRING
+  status STRING
+  source STRING
+  isrc STRING NULLABLE
+  updated_at TIMESTAMP
+  clustered by mbid, status
 ```
 
 **Firestore (serving — hot path)**
 
 ```
-/badges/{spotifyEntityId}
+/badges/{mbid}
   status: "verified" | "legacy" | "unverified" | "flagged"
   entity_type: "artist" | "album" | "track"
   isrc: string | null
   updated_at: timestamp
 
 /claims/{firebaseUid}
-  spotify_artist_id: string
+  artist_mbid: string
   status: "pending" | "approved" | "rejected"
   attestation: string
   created_at: timestamp
@@ -175,7 +222,7 @@ table: verification_events
   is_admin: bool
 ```
 
-Sync direction: BigQuery → Firestore via scheduled Cloud Function (e.g. every 5 min, only changed rows). Artist claims write to Firestore first, then mirror to BigQuery via trigger.
+Sync direction: BigQuery (`badges_staging`) → GCS diff → Firestore via scheduled Cloud Function (Job 4, every 15 min). Artist claims write to Firestore first, then mirror to BigQuery via trigger.
 
 #### 4.4 Request flow
 

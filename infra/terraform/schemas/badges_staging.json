@@ -1,0 +1,38 @@
+[
+  {
+    "name": "mbid",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "MusicBrainz ID (UUID) of the badged entity"
+  },
+  {
+    "name": "entity_type",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "The type of entity: artist | release_group | release | recording"
+  },
+  {
+    "name": "status",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Verification status: legacy | verified | unverified | flagged"
+  },
+  {
+    "name": "source",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "The source of truth for the badge: etl | claim | admin"
+  },
+  {
+    "name": "isrc",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Optional standard ISRC associated with the badged track (recordings only)"
+  },
+  {
+    "name": "updated_at",
+    "type": "TIMESTAMP",
+    "mode": "REQUIRED",
+    "description": "Last updated timestamp of this record (used for Firestore mirroring delta)"
+  }
+]

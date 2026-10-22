@@ -1,0 +1,14 @@
+[
+  {
+    "name": "isrc",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "International Standard Recording Code (12 characters)"
+  },
+  {
+    "name": "recording_mbid",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "MusicBrainz Recording ID (UUID) associated with this ISRC"
+  }
+]

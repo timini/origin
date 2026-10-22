@@ -25,3 +25,103 @@ main { min-height: 100vh; }
   line-height: 1.5;
 }
 .hero .stats-wrap { margin-top: 56px; }
+
+/* ============ Premium Footer Customizations ============ */
+.foot .cc0-notice {
+  margin-top: 28px;
+  padding: 16px;
+  background: rgba(245, 241, 232, 0.04);
+  border: 1px solid rgba(245, 241, 232, 0.1);
+  border-radius: 4px;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s ease;
+}
+
+.foot .cc0-notice:hover {
+  border-color: rgba(31, 138, 91, 0.4);
+  background: rgba(245, 241, 232, 0.06);
+}
+
+.foot .cc0-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.foot .cc0-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 2px;
+  text-transform: uppercase;
+}
+
+.foot .cc0-notice p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(245, 241, 232, 0.65);
+}
+
+.foot .status-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background-color: var(--stamp-blue);
+  border-radius: 50%;
+  margin-right: 6px;
+  box-shadow: 0 0 8px var(--stamp-blue);
+  animation: pulse-dot 2.5s infinite ease-in-out;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 0.6; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+.foot ul li a {
+  transition: color 0.15s ease, transform 0.15s ease;
+  display: inline-block;
+}
+
+.foot ul li a:hover {
+  color: var(--paper);
+  transform: translateX(4px);
+  text-decoration: none !important;
+}
+
+@media (max-width: 1024px) {
+  .foot .grid {
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 36px;
+  }
+  .foot .col-brand {
+    grid-column: span 3;
+    max-width: 100%;
+  }
+  .foot .cc0-notice {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .foot .grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .foot .col-brand {
+    grid-column: span 1;
+  }
+  .foot .bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+}
+

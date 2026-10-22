@@ -1,0 +1,56 @@
+[
+  {
+    "name": "mbid",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "MusicBrainz ID (UUID) for the artist"
+  },
+  {
+    "name": "name",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "The primary display name of the artist"
+  },
+  {
+    "name": "image_url",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Profile or avatar image URL of the artist"
+  },
+  {
+    "name": "career_start_date",
+    "type": "DATE",
+    "mode": "NULLABLE",
+    "description": "Approximate date the artist started their career"
+  },
+  {
+    "name": "status",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Verification status: legacy | verified | unverified | flagged"
+  },
+  {
+    "name": "claim_user_id",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Firebase Authentication UID of the claiming user"
+  },
+  {
+    "name": "claimed_at",
+    "type": "TIMESTAMP",
+    "mode": "NULLABLE",
+    "description": "Timestamp when the artist profile was claimed"
+  },
+  {
+    "name": "attestation_text",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Legal human-origin attestation text signed by the artist"
+  },
+  {
+    "name": "updated_at",
+    "type": "TIMESTAMP",
+    "mode": "REQUIRED",
+    "description": "Last updated timestamp of this record"
+  }
+]

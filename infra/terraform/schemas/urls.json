@@ -1,0 +1,32 @@
+[
+  {
+    "name": "url",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "The absolute external URL"
+  },
+  {
+    "name": "entity_mbid",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "MusicBrainz ID (UUID) of the target entity"
+  },
+  {
+    "name": "entity_type",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "The type of entity: artist | release | recording"
+  },
+  {
+    "name": "link_type",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "The relationship type: spotify | wikidata | discogs | bandcamp | etc."
+  },
+  {
+    "name": "updated_at",
+    "type": "TIMESTAMP",
+    "mode": "REQUIRED",
+    "description": "Last updated timestamp of this record"
+  }
+]
