@@ -1,0 +1,44 @@
+[
+  {
+    "name": "event_id",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Unique event identifier (UUID)"
+  },
+  {
+    "name": "entity_mbid",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "MusicBrainz ID (UUID) of the subject entity"
+  },
+  {
+    "name": "entity_type",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Entity type: artist | release_group | release | recording"
+  },
+  {
+    "name": "new_status",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Newly assigned verification status"
+  },
+  {
+    "name": "reason",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Optional human-readable reason or rationale for the change"
+  },
+  {
+    "name": "actor",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Actor who triggered the change: artist_claim | etl_legacy | admin | flag"
+  },
+  {
+    "name": "occurred_at",
+    "type": "TIMESTAMP",
+    "mode": "REQUIRED",
+    "description": "Timestamp when the event occurred (used for partitioning)"
+  }
+]

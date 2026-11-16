@@ -1,0 +1,50 @@
+[
+  {
+    "name": "mbid",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "MusicBrainz Release ID (UUID)"
+  },
+  {
+    "name": "artist_mbid",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "MusicBrainz ID of the primary artist"
+  },
+  {
+    "name": "release_group_mbid",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "MusicBrainz ID of the parent release group"
+  },
+  {
+    "name": "title",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "The title of this specific release"
+  },
+  {
+    "name": "release_date",
+    "type": "DATE",
+    "mode": "NULLABLE",
+    "description": "The release date of this specific release (used for partition)"
+  },
+  {
+    "name": "cover_url",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Cover art image URL for the release"
+  },
+  {
+    "name": "status",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Verification status: legacy | verified | unverified | flagged"
+  },
+  {
+    "name": "updated_at",
+    "type": "TIMESTAMP",
+    "mode": "REQUIRED",
+    "description": "Last updated timestamp of this record"
+  }
+]

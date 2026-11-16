@@ -1,0 +1,50 @@
+[
+  {
+    "name": "entity_mbid",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "MusicBrainz ID (UUID) of the resolved entity"
+  },
+  {
+    "name": "entity_type",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Entity type: artist | release_group | release | recording"
+  },
+  {
+    "name": "service",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Streaming service: spotify | apple | youtube_music"
+  },
+  {
+    "name": "url",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Resolved direct outbound URL. Null represents negative caching (tried and not found)"
+  },
+  {
+    "name": "confidence",
+    "type": "FLOAT",
+    "mode": "NULLABLE",
+    "description": "Confidence score of the resolution"
+  },
+  {
+    "name": "resolution_status",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Status: ok | not_found | error"
+  },
+  {
+    "name": "source",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "Resolution resolver source: mb_url | wikidata | api_search | claim"
+  },
+  {
+    "name": "resolved_at",
+    "type": "TIMESTAMP",
+    "mode": "REQUIRED",
+    "description": "Timestamp when resolution was computed (used for partitioning)"
+  }
+]

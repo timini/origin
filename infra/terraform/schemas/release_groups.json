@@ -1,0 +1,32 @@
+[
+  {
+    "name": "mbid",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "MusicBrainz Release Group ID (UUID)"
+  },
+  {
+    "name": "artist_mbid",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "MusicBrainz ID of the primary artist"
+  },
+  {
+    "name": "title",
+    "type": "STRING",
+    "mode": "REQUIRED",
+    "description": "The title of the release group"
+  },
+  {
+    "name": "type",
+    "type": "STRING",
+    "mode": "NULLABLE",
+    "description": "Type of release group: album | ep | single | broadcast | other"
+  },
+  {
+    "name": "updated_at",
+    "type": "TIMESTAMP",
+    "mode": "REQUIRED",
+    "description": "Last updated timestamp of this record"
+  }
+]
