@@ -21,6 +21,7 @@ For *why* we keep ADRs at all, see [`0000-record-architecture-decisions.md`](./0
 | [0003](./0003-deep-link-resolution.md) | Deep-link resolution to Spotify / Apple / YouTube | Accepted | 2026-05-19 |
 | [0004](./0004-etl-pipeline.md) | ETL pipeline and mirror cadence | Accepted | 2026-05-19 |
 | [0005](./0005-api-surface-and-search.md) | API surface and search infrastructure | Accepted | 2026-05-19 |
+| [0006](./0006-cloudflare-workers-d1-hosting.md) | Cloudflare Workers + D1 hosting for ultra-cheap MVP | Accepted | 2026-12-08 |
 
 ## Status meanings
 

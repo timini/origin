@@ -12,6 +12,11 @@ storybook-static
 .env
 .env.local
 .env.*.local
+.dev.vars
+.dev.vars.*
+
+# cloudflare / wrangler
+.wrangler/
 
 # logs
 *.log

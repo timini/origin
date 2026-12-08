@@ -1,0 +1,37 @@
+# 0006 — Cloudflare Workers + D1 hosting for ultra-cheap MVP
+
+- **Status:** Accepted
+- **Date:** 2026-12-08
+- **Deciders:** Tim Richardson
+- **Amends (MVP deployment layer):** [0002](./0002-storage-topology.md), [0005](./0005-api-surface-and-search.md)
+
+## Context
+
+[ADR-0002](./0002-storage-topology.md) and [ADR-0005](./0005-api-surface-and-search.md) assumed a GCP-hosted stack (BigQuery + Firestore + Firebase App Hosting + always-on MeiliSearch VM), projected at ~$62–$70/mo at Stage 1 launch even before meaningful traffic.
+
+For the initial public launch of **Origin**, the priority is **near-\$0/mo fixed hosting cost** while preserving the exact MusicBrainz-keyed (`mbid`) data model ([ADR-0001](./0001-catalog-source-of-truth.md)), the BigQuery Terraform warehouse definitions (`infra/terraform/`), and the four-state verification model (`registered` / `legacy` / `disputed` / `unverified`).
+
+## Decision
+
+1. **Compute & SSR hosting: Cloudflare Workers via `vinext`.**
+   `apps/web` runs directly on Cloudflare Workers using `vinext` and `@cloudflare/vite-plugin` (`workerd`), keeping fixed compute costs at **$0/mo** on Cloudflare's Workers Free tier (100k requests/day) and ~$5/mo only after crossing free-tier scale.
+2. **Transactional hot store: Cloudflare D1 (`origin-db`).**
+   Verification badges (`badges`), artist attestations (`claims`), public counter-claims (`disputes`), append-only audit logs (`verification_events`), cached outbound URLs (`streaming_links`), and quarterly playlist audits (`audits`, `audit_tracks`) live in Cloudflare D1 (SQLite at the edge, free tier up to 5M row reads/day and 5 GB storage).
+   Conflict-resolution invariants from [ADR-0004](./0004-etl-pipeline.md) carry over verbatim:
+   - `disputed` / `flagged` overrides `verified` and `legacy`.
+   - `source = 'claim'` (`verified`) always wins over `source = 'etl'` (`legacy`).
+3. **Catalog & search passthrough: Live MusicBrainz WS2 + Cover Art Archive + iTunes Search.**
+   Instead of running an always-on MeiliSearch VM ($8–25/mo) and loading 25M rows into BigQuery on Day 1, global search and artist/release/recording dossiers query MusicBrainz WS2 (CC0) and Cover Art Archive live at request time, overlaid with local D1 badge status and the automatic pre-2023 `legacy` cutoff rule. Resolved Apple Music / iTunes deep links are cached in D1 `streaming_links`.
+4. **GCP Terraform schemas retained.**
+   `infra/terraform/` remains the blueprint for analytical warehouse / B2B export workloads once catalog volume or licensor CSV demand justifies BigQuery + Firestore.
+
+## Consequences
+
+**Positive**
+- Launch fixed infrastructure cost drops from **~$62/mo** to **$0/mo** (Workers Free + D1 Free).
+- Zero cold-start VM maintenance and single-command deploys (`pnpm --filter web deploy`).
+- Full MusicBrainz catalog coverage immediately without waiting for a 90-minute bulk dump unpack.
+
+**Negative**
+- Search and uncached MusicBrainz entity lookups are bounded by upstream MusicBrainz WS2 rate limits (mitigated by strict timeouts, D1 badge/link caching, and graceful degradation when upstream rate-limits).
+- No semantic/typo-tolerant fuzzy ranking across all 25M rows until MeiliSearch or a full index is introduced at Stage 2.
