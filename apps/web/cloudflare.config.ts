@@ -17,7 +17,7 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
-      DB: bindings.d1({ name: "origin-db" }),
+      DB: bindings.d1({ name: "origin-db", id: "c023eead-1b67-4c01-9481-ead01e3885e0" }),
     },
   }),
 });
