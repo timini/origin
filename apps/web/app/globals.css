@@ -124,7 +124,100 @@ main { min-height: calc(100vh - 200px); }
   justify-self: end;
 }
 
-/* ============ Sample Card & Dossiers ============ */
+/* ============ Sample Card, Generic Cards & Split Panels ============ */
+.card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+
+.card.bordered-ink {
+  border: 1.5px solid var(--ink);
+}
+
+.card h2 {
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+
+.card h3 {
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.split-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+  gap: 36px;
+  align-items: start;
+}
+
+.split-panel > * {
+  min-width: 0;
+}
+
+.receipt-aside {
+  position: sticky;
+  top: 24px;
+}
+
+.kv-grid {
+  display: flex;
+  flex-direction: column;
+}
+
+.how-steps-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.how-step {
+  border-top: 1.5px solid var(--ink);
+  padding-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tier-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.clean-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.clean-list li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.stats .stat-item {
+  min-width: 0;
+  padding: 4px 18px;
+}
+
+.stats .stat-item:first-child {
+  padding-left: 0;
+}
+
+.stats .stat-item .v {
+  font-size: clamp(20px, 2vw, 28px);
+  white-space: nowrap;
+}
+
 .sample-card {
   background: var(--white);
   border: 1.5px solid var(--ink);
@@ -158,11 +251,14 @@ main { min-height: calc(100vh - 200px); }
 }
 
 .marks-grid .mark-col {
-  padding: 48px 36px 40px;
+  padding: 36px 28px;
   border-right: 1px solid var(--line);
+  background: var(--white);
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
 }
 
 .marks-grid .mark-col:last-child { border-right: 0; }
@@ -512,13 +608,16 @@ main { min-height: calc(100vh - 200px); }
   gap: 20px;
 }
 
-.form-field {
+.form-field,
+.form-row {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
-.form-field label {
+.form-field label,
+.form-row label {
   font-family: var(--mono);
   font-size: 11.5px;
   letter-spacing: 0.05em;
@@ -527,12 +626,16 @@ main { min-height: calc(100vh - 200px); }
   font-weight: 600;
 }
 
-.form-field .hint {
+.form-field .hint,
+.form-row .hint {
+  display: block;
   font-size: 12.5px;
+  line-height: 1.4;
   color: var(--ink-mute);
 }
 
-.form-field .error-msg {
+.form-field .error-msg,
+.form-row .error-msg {
   display: none;
   font-size: 12.5px;
   color: var(--stamp-red);
@@ -541,8 +644,13 @@ main { min-height: calc(100vh - 200px); }
 
 .form-field input:not([type="checkbox"]),
 .form-field textarea,
-.form-field select {
+.form-field select,
+.form-row input:not([type="checkbox"]),
+.form-row textarea,
+.form-row select {
   width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 12px 14px;
   border: 1.5px solid var(--ink);
   background: var(--white);
@@ -553,23 +661,36 @@ main { min-height: calc(100vh - 200px); }
   outline: none;
 }
 
+.form-field textarea,
+.form-row textarea {
+  resize: vertical;
+  min-height: 104px;
+  line-height: 1.5;
+}
+
 .form-field input:focus,
 .form-field textarea:focus,
-.form-field select:focus {
+.form-field select:focus,
+.form-row input:focus,
+.form-row textarea:focus,
+.form-row select:focus {
   background: #f4fbf6;
   box-shadow: 0 0 0 3px rgba(31, 138, 91, 0.2);
 }
 
-.form-field :is(input, textarea, select):is(:user-invalid, .user-invalid-fallback) {
+.form-field :is(input, textarea, select):is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"]),
+.form-row :is(input, textarea, select):is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"]) {
   border-color: var(--stamp-red);
   background-color: #fdf2f2;
 }
 
-.form-field :is(input, textarea, select):is(:user-invalid, .user-invalid-fallback) + .error-msg {
+.form-field :is(input, textarea, select):is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"]) + .error-msg,
+.form-row :is(input, textarea, select):is(:user-invalid, .user-invalid-fallback, [aria-invalid="true"]) + .error-msg {
   display: block;
 }
 
-.form-field :is(input, textarea, select):user-valid {
+.form-field :is(input, textarea, select):user-valid,
+.form-row :is(input, textarea, select):user-valid {
   border-color: var(--stamp-blue);
 }
 
@@ -748,11 +869,14 @@ main { min-height: calc(100vh - 200px); }
     grid-template-columns: 1fr !important;
     gap: 24px !important;
   }
+  .receipt-aside { position: static; }
   .s-head .right { justify-self: start; }
   .columns-2 .col-pane:first-child { border-right: 0; border-bottom: 1px solid var(--line); }
   .sample-card .stamp-pane { border-left: 0; border-top: 1px dashed var(--line); }
   .marks-grid { grid-template-columns: 1fr; }
   .marks-grid .mark-col { border-right: 0; border-bottom: 1px solid var(--line); }
+  .how-steps-3 { grid-template-columns: 1fr; }
+  .tier-grid { grid-template-columns: 1fr; }
   .foot .grid { grid-template-columns: 1fr 1fr 1fr; gap: 32px; }
   .foot .col-brand { grid-column: span 3; }
   .foot .cc0-notice { max-width: 100%; }

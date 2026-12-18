@@ -221,11 +221,13 @@ export function renderHomePage(params: {
 }): string {
   const { locale, stats, recentFilings, legacyManifest } = params;
   const c = COPY[locale];
-  const formattedLegacy = legacyManifest?.counts.totalWorks
-    ? Intl.NumberFormat("en-US").format(stats.legacyCount + legacyManifest.counts.totalWorks)
+  const r2Total = legacyManifest?.counts.totalWorks ?? 0;
+  const formattedTotal = Intl.NumberFormat("en-US").format(stats.totalFilings + r2Total);
+  const formattedLegacy = r2Total
+    ? Intl.NumberFormat("en-US").format(stats.legacyCount + r2Total)
     : String(stats.legacyCount);
-  const legacySub = legacyManifest?.counts.totalWorks
-    ? `pre-${legacyManifest.cutoffDate.slice(0, 4)} R2 archive + D1`
+  const legacySub = r2Total
+    ? "Pre-2023 MusicBrainz archive"
     : "pre-2023 cutoff";
 
   const hero = `<section class="hero">
@@ -234,17 +236,17 @@ export function renderHomePage(params: {
         <span class="crest"></span>
         <span>§ 01 · A public register</span>
         <span class="dotsep">/</span>
-        <span>Volume I · MusicBrainz + D1 + R2 Archive</span>
+        <span>Volume I · MusicBrainz + Pre-2023 Archive</span>
       </div>
       <h1>Look up<br />who made<br />the <span class="ink-blue">music</span>.</h1>
       <p class="lede">Origin is the public register of human-made music. Search any artist, ISRC, MusicBrainz UUID, or streaming URL — we’ll tell you who attested to it, when, and on whose witness.</p>
       ${renderSearchHero({ locale, examples: [...c.heroExamples] })}
       <div class="stats-wrap">
         <div class="stats">
-          ${renderStatItem({ label: c.statsRecords, value: String(stats.totalFilings), sub: "Signed + disputed D1 index", variant: "live" })}
-          ${renderStatItem({ label: c.statsVerified, value: String(stats.verifiedCount), sub: "signed attestations" })}
+          ${renderStatItem({ label: c.statsRecords, value: formattedTotal, sub: "Total indexed works", variant: "live" })}
+          ${renderStatItem({ label: c.statsVerified, value: String(stats.verifiedCount), sub: "Signed attestations" })}
           ${renderStatItem({ label: c.statsLegacy, value: formattedLegacy, sub: legacySub })}
-          ${renderStatItem({ label: c.statsDisputed, value: String(stats.disputedCount), sub: "open review", variant: "disputed" })}
+          ${renderStatItem({ label: c.statsDisputed, value: String(stats.disputedCount), sub: "Open review", variant: "disputed" })}
           ${renderStatItem({ label: c.statsAudit, value: stats.lastAuditDate, sub: stats.lastAuditor })}
         </div>
       </div>
@@ -290,17 +292,17 @@ export function renderHomePage(params: {
         <a class="btn-link" href="/charter">${escapeHtml(c.ctaSecondary)}</a>
       </div>
       <div class="marks-grid">
-        <article class="sample-card">
+        <article class="mark-col">
           ${renderOriginStampSvg({ kind: "registered", serial: "№ 000412", date: "2026·04·12", size: 120, locale, idPrefix: "home-reg" })}
           <h3>Verified Human</h3>
           <p class="soft">Direct session provenance, stems, or studio credits signed under Charter §4.2.2 and corroborated against MusicBrainz.</p>
         </article>
-        <article class="sample-card">
+        <article class="mark-col">
           ${renderOriginStampSvg({ kind: "legacy", serial: "LGC-1997-01", date: "1997·05·21", size: 120, locale, idPrefix: "home-leg" })}
           <h3>Pre-2023 Legacy</h3>
           <p class="soft">Documented release date prior to 2023-01-01—established before contemporary generative audio synthesis existed.</p>
         </article>
-        <article class="sample-card">
+        <article class="mark-col">
           ${renderOriginStampSvg({ kind: "disputed", serial: "DSP-00018", date: "2026·04·18", size: 120, locale, idPrefix: "home-dsp" })}
           <h3>Under Dispute</h3>
           <p class="soft">Challenged with counter-evidence of undisclosed generative synthesis or false credit attribution pending review.</p>
@@ -312,7 +314,7 @@ export function renderHomePage(params: {
   const how = `<section class="how" style="padding:56px 0">
     <div class="wrap">
       <h2 style="margin-bottom:24px">${escapeHtml(c.howTitle)}</h2>
-      <div class="how-grid">
+      <div class="how-steps-3">
         ${c.howSteps
           .map(
             (s) => `<article class="how-step">
@@ -326,14 +328,14 @@ export function renderHomePage(params: {
     </div>
   </section>`;
 
-  const cta = `<section style="padding:48px 0 80px">
+  const cta = `<section class="cta-band">
     <div class="wrap">
-      <div class="cta-band">
+      <div class="grid">
         <div>
           <h2>${escapeHtml(c.ctaTitle)}</h2>
-          <p class="soft">${escapeHtml(c.ctaBody)}</p>
+          <p style="color:rgba(250,250,246,0.78);margin-top:10px;max-width:48ch">${escapeHtml(c.ctaBody)}</p>
         </div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end">
           <a class="btn" href="/verify">${escapeHtml(c.ctaPrimary)}</a>
           <a class="btn ghost" href="/charter">${escapeHtml(c.ctaSecondary)}</a>
         </div>
@@ -364,7 +366,7 @@ export function renderSearchPage(params: {
   const { locale, query, queryKind, results, badges, directBadge, localMatches, streamingLinks, errorMessage } = params;
 
   const sections: string[] = [
-    `<section class="page-header"><div class="wrap"><div class="sx"><span>§ Search</span><span class="dotsep">/</span><span>MusicBrainz + D1 Register</span></div><h1>Look up any artist, track, or ISRC.</h1>${renderSearchHero({ locale, defaultValue: query, examples: [...COPY[locale].heroExamples] })}</div></section>`,
+    `<section class="page-header"><div class="wrap"><div class="sx"><span>§ Search</span><span class="dotsep">/</span><span>MusicBrainz + Origin Register</span></div><h1>Look up any artist, track, or ISRC.</h1>${renderSearchHero({ locale, defaultValue: query, examples: [...COPY[locale].heroExamples] })}</div></section>`,
     `<section style="padding:36px 0 80px"><div class="wrap">`,
   ];
 
@@ -593,7 +595,7 @@ export function renderEntityPage(params: {
 
         <div class="card bordered-ink" style="padding:24px;margin-top:24px">
           <div class="kv-grid">
-            ${renderKeyValue("Status", renderStatusPill(effectiveStatus, locale))}
+            ${renderKeyValue("Status", renderStatusPill(effectiveStatus, locale), false, true)}
             ${renderKeyValue("MusicBrainz MBID", escapeHtml(mbid), true)}
             ${renderKeyValue("Registry Number", escapeHtml(serial), true)}
             ${renderKeyValue("Witness / Source", escapeHtml(badge?.witness ?? badge?.source ?? "MusicBrainz"))}
@@ -680,13 +682,13 @@ export function renderRegisterPage(params: {
 }): string {
   const { locale, stats, filings, statusFilter, queryFilter, legacyManifest } = params;
   const c = COPY[locale];
-  const archiveTotal = legacyManifest?.counts.totalWorks
-    ? Intl.NumberFormat("en-US").format(legacyManifest.counts.totalWorks)
-    : null;
+  const r2Total = legacyManifest?.counts.totalWorks ?? 0;
+  const totalAll = Intl.NumberFormat("en-US").format(stats.totalFilings + r2Total);
+  const legacyAll = Intl.NumberFormat("en-US").format(stats.legacyCount + r2Total);
   const statuses = [
     { key: "all", label: `All (${stats.totalFilings})` },
     { key: "verified", label: `Registered (${stats.verifiedCount})` },
-    { key: "legacy", label: archiveTotal ? `Legacy (${stats.legacyCount} + ${archiveTotal} R2)` : `Legacy (${stats.legacyCount})` },
+    { key: "legacy", label: `Legacy (${legacyAll})` },
     { key: "disputed", label: `Disputed (${stats.disputedCount})` },
   ];
 
@@ -706,10 +708,10 @@ export function renderRegisterPage(params: {
           <span class="dotsep">/</span>
           <span>Public Ledger</span>
           <span class="dotsep">/</span>
-          <span>${stats.totalFilings} records indexed in D1</span>
+          <span>${totalAll} total records · ${stats.totalFilings} active filings</span>
         </div>
         <h1>The public register.</h1>
-        <p class="lede" style="margin-bottom:24px">Every verified artist, pre-2023 legacy filing, and open dispute in Origin’s edge ledger. Exportable in full as CSV or JSON under CC0.</p>
+        <p class="lede" style="margin-bottom:24px">Every verified artist, pre-2023 legacy filing, and open dispute in Origin’s public ledger. Exportable in full as CSV or JSON under CC0.</p>
         <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center">
           <div class="filter-tabs" role="navigation" aria-label="Filter register by status">
             ${statuses
@@ -791,7 +793,7 @@ export function renderVerifyPage(params: {
     </section>
 
     <section style="padding:40px 0 80px">
-      <div class="wrap split-panel" style="display:grid;grid-template-columns:1.25fr 1fr;gap:40px;align-items:start">
+      <div class="wrap split-panel">
         <section class="card bordered-ink" style="padding:28px">
           <h2>1. Look up MusicBrainz Artist</h2>
           <p class="soft" style="margin-bottom:12px">Search by artist or ISRC to fill the canonical MusicBrainz UUID below.</p>
@@ -801,55 +803,55 @@ export function renderVerifyPage(params: {
           </div>
           <div id="mb-lookup-results" class="soft" style="font-size:13.5px;margin-bottom:24px">Enter a query above to pick an artist MBID.</div>
 
-          <hr style="border:none;border-top:1px solid var(--rule);margin:20px 0" />
+          <hr style="border:none;border-top:1px solid var(--line);margin:20px 0" />
 
           <h2>2. Sign Charter §4.2.2 Attestation</h2>
           <form id="verify-claim-form" class="origin-form" novalidate style="margin-top:16px">
-            <div class="form-row">
+            <div class="form-field">
               <label for="claim-mbid">MusicBrainz Artist UUID (MBID) *</label>
               <span class="hint">36-character UUID from MusicBrainz</span>
               <input id="claim-mbid" name="artistMbid" required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" value="${escapeHtml(prefillMbid)}" placeholder="a74b1b7f-71a5-4011-9441-d0b5e4122711" />
             </div>
-            <div class="form-row">
+            <div class="form-field">
               <label for="claim-artist-name">Artist / Signatory Name *</label>
               <input id="claim-artist-name" name="artistName" required value="${escapeHtml(prefillName)}" placeholder="Nordmark Quartet" />
             </div>
-            <div class="form-row">
+            <div class="form-field">
               <label for="claim-work-title">Track or Release Title (optional)</label>
               <input id="claim-work-title" name="workTitle" placeholder="Midnight Loom" />
             </div>
-            <div class="form-row">
+            <div class="form-field">
               <label for="claim-isrc">ISRC (optional)</label>
               <input id="claim-isrc" name="isrc" placeholder="SE-ABC-26-00041" />
             </div>
-            <div class="form-row">
+            <div class="form-field">
               <label for="claim-signatory-name">Legal Signatory Name *</label>
               <input id="claim-signatory-name" name="signatoryName" required placeholder="Full legal name" />
             </div>
-            <div class="form-row">
+            <div class="form-field">
               <label for="claim-signatory-email">Contact Email *</label>
               <span class="hint">Private audit contact; never published on the open ledger</span>
               <input id="claim-signatory-email" name="signatoryEmail" type="email" required placeholder="studio@example.org" />
             </div>
-            <div class="form-row">
+            <div class="form-field">
               <label for="claim-witness">Co-signing Witness / Studio / Union</label>
               <input id="claim-witness" name="witnessName" value="Self" placeholder="Atlantis Studio / IFPI / Self" />
             </div>
-            <div class="form-row">
+            <div class="form-field">
               <label for="claim-proof">Supporting Evidence URL (optional)</label>
               <input id="claim-proof" name="proofUrl" type="url" placeholder="https://bandcamp.com/…" />
             </div>
-            <div class="form-row">
+            <div class="form-field">
               <label for="claim-attestation">Human-Origin Attestation Text *</label>
               <span class="hint">Describe session musicians, studio recording, or master stems (min. 20 chars)</span>
               <textarea id="claim-attestation" name="attestationText" required minlength="20" rows="4" placeholder="I attest under Charter §4.2.2 that this recording was composed and performed by human musicians without generative AI synthesis…"></textarea>
             </div>
-            <div id="claim-form-status" aria-live="polite" style="margin:12px 0"></div>
+            <div id="claim-form-status" aria-live="polite" style="margin:4px 0"></div>
             <button type="submit" class="btn">Sign &amp; issue Origin Stamp →</button>
           </form>
         </section>
 
-        <aside class="card bordered-ink" style="padding:28px;text-align:center">
+        <aside class="card bordered-ink receipt-aside" style="padding:28px;text-align:center">
           <h2>Origin Stamp Receipt</h2>
           <p class="soft">Submitting writes an immutable entry and mints your serial number.</p>
           <div style="margin:24px 0;display:flex;justify-content:center">
@@ -915,7 +917,7 @@ export function renderVerifyPage(params: {
               statusEl.innerHTML = '<strong style="color:var(--stamp-red)">Please complete all required fields accurately.</strong>';
               return;
             }
-            statusEl.textContent = 'Writing signed attestation to D1 ledger…';
+            statusEl.textContent = 'Recording signed attestation to the public ledger…';
             fetch('/api/v1/claims', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -978,7 +980,7 @@ export function renderDisputesPage(params: {
     </section>
 
     <section style="padding:40px 0 80px">
-      <div class="wrap split-panel" style="display:grid;grid-template-columns:1.3fr 1fr;gap:40px;align-items:start">
+      <div class="wrap split-panel">
         <div style="display:flex;flex-direction:column;gap:16px">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:16px">
             <h2>Open Cases (${disputes.length})</h2>
@@ -1010,28 +1012,28 @@ export function renderDisputesPage(params: {
         <section class="card bordered-ink" style="padding:24px">
           <h2>File a counter-claim</h2>
           <form id="dispute-form" class="origin-form" novalidate style="margin-top:14px">
-            <div class="form-row">
+            <div class="form-field">
               <label for="dispute-mbid">MusicBrainz UUID *</label>
               <input id="dispute-mbid" name="entityMbid" required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" value="${escapeHtml(prefillMbid)}" placeholder="00000001-0284-4109-8000-000000000001" />
             </div>
-            <div class="form-row">
+            <div class="form-field">
               <label for="dispute-name">Work or Artist Name *</label>
               <input id="dispute-name" name="entityName" required value="${escapeHtml(prefillName)}" placeholder="Contested work title" />
             </div>
-            <div class="form-row">
+            <div class="form-field">
               <label for="dispute-reporter">Reporter / Organisation</label>
               <input id="dispute-reporter" name="reporterName" placeholder="Auditor name or collective" />
             </div>
-            <div class="form-row">
+            <div class="form-field">
               <label for="dispute-evidence">Evidence URL (optional)</label>
               <input id="dispute-evidence" name="evidenceUrl" type="url" placeholder="https://…" />
             </div>
-            <div class="form-row">
+            <div class="form-field">
               <label for="dispute-reason">Dispute Rationale *</label>
               <span class="hint">Minimum 12 characters describing counter-evidence</span>
               <textarea id="dispute-reason" name="reason" required minlength="12" rows="4" placeholder="Detail evidence of synthetic generation or misattributed credits…"></textarea>
             </div>
-            <div id="dispute-status" aria-live="polite" style="margin:12px 0"></div>
+            <div id="dispute-status" aria-live="polite" style="margin:4px 0"></div>
             <button type="submit" class="btn">Record dispute</button>
           </form>
         </section>
@@ -1214,7 +1216,7 @@ export function renderHowPage(locale: Locale): string {
       </div>
     </section>
     <section style="padding:40px 0 80px">
-      <div class="wrap columns-2">
+      <div class="wrap tier-grid">
         <article class="card bordered-ink" style="padding:24px"><h3>Tier 1 — Registered (Human)</h3><p class="soft">Issued when an artist, producer, label, or archivist signs Charter §4.2.2 with session proof anchored to MusicBrainz or ISRC.</p></article>
         <article class="card bordered-ink" style="padding:24px"><h3>Tier 2 — Pre-2023 Legacy</h3><p class="soft">Automatically inferred for works with documented release history prior to <strong>2023-01-01</strong>, predating consumer generative music models.</p></article>
         <article class="card bordered-ink" style="padding:24px"><h3>Tier 3 — No Human Signatory</h3><p class="soft">Neutral state for recent releases lacking an Origin attestation. Never claims synthetic authorship—only absence of a signed filing.</p></article>
@@ -1262,7 +1264,7 @@ export function renderCharterPage(locale: Locale): string {
         <div class="marks-grid">
           ${stamps
             .map(
-              (s) => `<article class="sample-card" data-stamp-card>
+              (s) => `<article class="mark-col" data-stamp-card>
                 <div>${renderOriginStampSvg({ kind: s.kind, serial: s.serial, date: "2026·12·18", size: 150, locale, idPrefix: s.id })}</div>
                 <h3>${escapeHtml(s.label)}</h3>
                 <button type="button" class="btn ghost sm download-svg-btn" data-filename="origin-${s.kind}.svg">Download SVG ↓</button>
@@ -1302,7 +1304,7 @@ export function renderCharterPage(locale: Locale): string {
 
 export function renderApiDocsPage(locale: Locale): string {
   const endpoints = [
-    { method: "GET", path: "/api/v1/health", desc: "Service health and live Cloudflare D1 register counts." },
+    { method: "GET", path: "/api/v1/health", desc: "Service health, live register counts, and pre-2023 archive manifest." },
     { method: "GET", path: "/api/v1/search?q=Radiohead", desc: "Search MusicBrainz and merge live Origin statuses." },
     { method: "GET", path: "/api/v1/works/SE-ABC-26-00041", desc: "Resolve any work by MBID or ISRC plus verification events." },
     { method: "GET", path: "/api/v1/artists/a74b1b7f-71a5-4011-9441-d0b5e4122711", desc: "Artist dossier, discography legacy status, and Origin record." },

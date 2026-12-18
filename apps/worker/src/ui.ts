@@ -241,9 +241,11 @@ export function renderStreamingLinksBar(links: ResolvedStreamingLink[]): string 
 export function renderKeyValue(
   label: string,
   value: string,
-  mono = false
+  mono = false,
+  rawHtml = false
 ): string {
-  return `<div class="kv"><div class="k">${escapeHtml(label)}</div><div class="${mono ? "v mono" : "v"}">${escapeHtml(value)}</div></div>`;
+  const content = rawHtml ? value : escapeHtml(value);
+  return `<div class="kv"><div class="k">${escapeHtml(label)}</div><div class="${mono ? "v mono" : "v"}">${content}</div></div>`;
 }
 
 export function renderStatItem(opts: {
@@ -297,7 +299,7 @@ export function renderShell(opts: {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escapeHtml(opts.title)}</title>
   <meta name="description" content="${escapeHtml(desc)}" />
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=2" />
 </head>
 <body>
   <div class="gov-bar">
