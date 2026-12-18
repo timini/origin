@@ -9,6 +9,7 @@ import {
   type StreamingLinkRow,
   type VerificationEventRow,
 } from "./db";
+import type { LegacyCatalogManifest } from "./legacy-r2";
 import {
   computeLegacyStatus,
   coverArtUrl,
@@ -216,9 +217,16 @@ export function renderHomePage(params: {
   locale: Locale;
   stats: RegistryStats;
   recentFilings: BadgeRow[];
+  legacyManifest?: LegacyCatalogManifest | null;
 }): string {
-  const { locale, stats, recentFilings } = params;
+  const { locale, stats, recentFilings, legacyManifest } = params;
   const c = COPY[locale];
+  const formattedLegacy = legacyManifest?.counts.totalWorks
+    ? Intl.NumberFormat("en-US").format(stats.legacyCount + legacyManifest.counts.totalWorks)
+    : String(stats.legacyCount);
+  const legacySub = legacyManifest?.counts.totalWorks
+    ? `pre-${legacyManifest.cutoffDate.slice(0, 4)} R2 archive + D1`
+    : "pre-2023 cutoff";
 
   const hero = `<section class="hero">
     <div class="wrap">
@@ -226,16 +234,16 @@ export function renderHomePage(params: {
         <span class="crest"></span>
         <span>§ 01 · A public register</span>
         <span class="dotsep">/</span>
-        <span>Volume I · live MusicBrainz + Cloudflare D1</span>
+        <span>Volume I · MusicBrainz + D1 + R2 Archive</span>
       </div>
       <h1>Look up<br />who made<br />the <span class="ink-blue">music</span>.</h1>
       <p class="lede">Origin is the public register of human-made music. Search any artist, ISRC, MusicBrainz UUID, or streaming URL — we’ll tell you who attested to it, when, and on whose witness.</p>
       ${renderSearchHero({ locale, examples: [...c.heroExamples] })}
       <div class="stats-wrap">
         <div class="stats">
-          ${renderStatItem({ label: c.statsRecords, value: String(stats.totalFilings), sub: "MusicBrainz-keyed index", variant: "live" })}
+          ${renderStatItem({ label: c.statsRecords, value: String(stats.totalFilings), sub: "Signed + disputed D1 index", variant: "live" })}
           ${renderStatItem({ label: c.statsVerified, value: String(stats.verifiedCount), sub: "signed attestations" })}
-          ${renderStatItem({ label: c.statsLegacy, value: String(stats.legacyCount), sub: "pre-2023 cutoff" })}
+          ${renderStatItem({ label: c.statsLegacy, value: formattedLegacy, sub: legacySub })}
           ${renderStatItem({ label: c.statsDisputed, value: String(stats.disputedCount), sub: "open review", variant: "disputed" })}
           ${renderStatItem({ label: c.statsAudit, value: stats.lastAuditDate, sub: stats.lastAuditor })}
         </div>
@@ -668,13 +676,17 @@ export function renderRegisterPage(params: {
   filings: BadgeRow[];
   statusFilter: string;
   queryFilter: string;
+  legacyManifest?: LegacyCatalogManifest | null;
 }): string {
-  const { locale, stats, filings, statusFilter, queryFilter } = params;
+  const { locale, stats, filings, statusFilter, queryFilter, legacyManifest } = params;
   const c = COPY[locale];
+  const archiveTotal = legacyManifest?.counts.totalWorks
+    ? Intl.NumberFormat("en-US").format(legacyManifest.counts.totalWorks)
+    : null;
   const statuses = [
     { key: "all", label: `All (${stats.totalFilings})` },
     { key: "verified", label: `Registered (${stats.verifiedCount})` },
-    { key: "legacy", label: `Legacy (${stats.legacyCount})` },
+    { key: "legacy", label: archiveTotal ? `Legacy (${stats.legacyCount} + ${archiveTotal} R2)` : `Legacy (${stats.legacyCount})` },
     { key: "disputed", label: `Disputed (${stats.disputedCount})` },
   ];
 

@@ -17,6 +17,12 @@ import {
 } from "./db";
 import type { WorkerEnv } from "./env";
 import {
+  getLegacyManifest,
+  lookupLegacyBatch,
+  lookupLegacyByIsrc,
+  lookupLegacyByMbid,
+} from "./legacy-r2";
+import {
   renderApiDocsPage,
   renderAuditsPage,
   renderCharterPage,
@@ -153,7 +159,28 @@ async function resolveEntityLinks(
   return [];
 }
 
-async function runSearchFlow(db: WorkerEnv["DB"], query: string) {
+async function resolveBadge(env: WorkerEnv, mbid: string): Promise<BadgeRow | null> {
+  const fromD1 = await getBadge(env.DB, mbid);
+  if (fromD1) return fromD1;
+  return await lookupLegacyByMbid(env.LEGACY_CATALOG, mbid);
+}
+
+async function resolveWork(env: WorkerEnv, rawId: string): Promise<BadgeRow | null> {
+  const kind = detectQueryKind(rawId);
+  if (kind === "isrc") {
+    const fromD1Isrc = await findByIsrc(env.DB, rawId);
+    if (fromD1Isrc) return fromD1Isrc;
+    const fromR2Isrc = await lookupLegacyByIsrc(env.LEGACY_CATALOG, rawId);
+    if (!fromR2Isrc) return null;
+    // Strict ADR-0004 conflict rule: an existing D1 claim/dispute by MBID always overrides R2 legacy
+    const d1Override = await getBadge(env.DB, fromR2Isrc.mbid);
+    return d1Override ?? fromR2Isrc;
+  }
+  return await resolveBadge(env, rawId);
+}
+
+async function runSearchFlow(env: WorkerEnv, query: string) {
+  const db = env.DB;
   const trimmed = query.trim();
   const queryKind = detectQueryKind(trimmed);
   let results: UnifiedSearchHit[] = [];
@@ -175,7 +202,7 @@ async function runSearchFlow(db: WorkerEnv["DB"], query: string) {
 
   try {
     if (queryKind === "mbid") {
-      directBadge = await getBadge(db, trimmed);
+      directBadge = await resolveBadge(env, trimmed);
       const mbArtist = await getMusicBrainzArtist(trimmed);
       if (mbArtist) {
         results.push({
@@ -190,7 +217,7 @@ async function runSearchFlow(db: WorkerEnv["DB"], query: string) {
       }
     } else if (queryKind === "isrc") {
       const norm = normalizeIsrc(trimmed);
-      directBadge = await findByIsrc(db, norm);
+      directBadge = await resolveWork(env, norm);
       const hits = await lookupByIsrc(norm);
       results = hits.map((rec) => ({
         mbid: rec.id,
@@ -261,10 +288,15 @@ async function runSearchFlow(db: WorkerEnv["DB"], query: string) {
   }
 
   localMatches = await listFilings(db, { q: trimmed, limit: 12 });
-  const badges = await getBadgesBatch(
-    db,
-    results.map((r) => r.mbid),
-  );
+  const resultMbids = results.map((r) => r.mbid);
+  const badges = await getBadgesBatch(db, resultMbids);
+  const missingMbids = resultMbids.filter((id) => !badges.has(id));
+  if (missingMbids.length > 0 && env.LEGACY_CATALOG) {
+    const legacyHits = await lookupLegacyBatch(env.LEGACY_CATALOG, missingMbids);
+    for (const [id, badge] of legacyHits.entries()) {
+      badges.set(id, badge);
+    }
+  }
 
   return {
     queryKind,
@@ -307,20 +339,24 @@ export async function handleRequest(request: Request, env: WorkerEnv): Promise<R
 
   // API v1
   if (path === "/api/v1/health" && request.method === "GET") {
-    const stats = await getRegistryStats(env.DB);
+    const [stats, legacyCatalog] = await Promise.all([
+      getRegistryStats(env.DB),
+      getLegacyManifest(env.LEGACY_CATALOG),
+    ]);
     return jsonResponse({
       ok: true,
       service: "origin-worker",
       runtime: "cloudflare-workers",
-      database: "d1",
+      database: "d1+r2",
       stats,
+      legacyCatalog,
       timestamp: new Date().toISOString(),
     });
   }
 
   if (path === "/api/v1/search" && request.method === "GET") {
     const q = url.searchParams.get("q") || "";
-    const flow = await runSearchFlow(env.DB, q);
+    const flow = await runSearchFlow(env, q);
     return jsonResponse({
       query: q,
       queryKind: flow.queryKind,
@@ -339,8 +375,7 @@ export async function handleRequest(request: Request, env: WorkerEnv): Promise<R
     const rawId = decodeURIComponent(path.slice("/api/v1/works/".length)).trim();
     if (!rawId) return jsonResponse({ error: "Missing work identifier" }, 400);
 
-    const kind = detectQueryKind(rawId);
-    const badge = kind === "isrc" ? await findByIsrc(env.DB, rawId) : await getBadge(env.DB, rawId);
+    const badge = await resolveWork(env, rawId);
 
     if (!badge) {
       return jsonResponse({ error: "Work or ISRC not found", id: rawId }, 404);
@@ -367,7 +402,7 @@ export async function handleRequest(request: Request, env: WorkerEnv): Promise<R
     const mbid = decodeURIComponent(path.slice("/api/v1/artists/".length)).trim();
     if (!mbid) return jsonResponse({ error: "Missing artist MBID" }, 400);
 
-    const badge = await getBadge(env.DB, mbid);
+    const badge = await resolveBadge(env, mbid);
     const events = await getEventsForEntity(env.DB, mbid);
     let artist = null;
     if (!mbid.startsWith("0000000")) {
@@ -507,16 +542,17 @@ export async function handleRequest(request: Request, env: WorkerEnv): Promise<R
   }
 
   if (path === "/") {
-    const [stats, recentFilings] = await Promise.all([
+    const [stats, recentFilings, legacyManifest] = await Promise.all([
       getRegistryStats(env.DB),
       listFilings(env.DB, { limit: 12 }),
+      getLegacyManifest(env.LEGACY_CATALOG),
     ]);
-    return htmlResponse(renderHomePage({ locale, stats, recentFilings }));
+    return htmlResponse(renderHomePage({ locale, stats, recentFilings, legacyManifest }));
   }
 
   if (path === "/search") {
     const q = url.searchParams.get("q") || "";
-    const flow = await runSearchFlow(env.DB, q);
+    const flow = await runSearchFlow(env, q);
     return htmlResponse(
       renderSearchPage({
         locale,
@@ -535,7 +571,7 @@ export async function handleRequest(request: Request, env: WorkerEnv): Promise<R
   if (path.startsWith("/artist/")) {
     const mbid = decodeURIComponent(path.slice("/artist/".length)).trim();
     const [badge, events, disputes] = await Promise.all([
-      getBadge(env.DB, mbid),
+      resolveBadge(env, mbid),
       getEventsForEntity(env.DB, mbid),
       listDisputes(env.DB),
     ]);
@@ -558,7 +594,7 @@ export async function handleRequest(request: Request, env: WorkerEnv): Promise<R
   if (path.startsWith("/release/")) {
     const mbid = decodeURIComponent(path.slice("/release/".length)).trim();
     const [badge, events, disputes] = await Promise.all([
-      getBadge(env.DB, mbid),
+      resolveBadge(env, mbid),
       getEventsForEntity(env.DB, mbid),
       listDisputes(env.DB),
     ]);
@@ -582,7 +618,7 @@ export async function handleRequest(request: Request, env: WorkerEnv): Promise<R
   if (path.startsWith("/recording/")) {
     const mbid = decodeURIComponent(path.slice("/recording/".length)).trim();
     const [badge, events, disputes] = await Promise.all([
-      getBadge(env.DB, mbid),
+      resolveBadge(env, mbid),
       getEventsForEntity(env.DB, mbid),
       listDisputes(env.DB),
     ]);
@@ -606,11 +642,12 @@ export async function handleRequest(request: Request, env: WorkerEnv): Promise<R
   if (path === "/register") {
     const statusFilter = url.searchParams.get("status") || "all";
     const queryFilter = url.searchParams.get("q") || "";
-    const [stats, filings] = await Promise.all([
+    const [stats, filings, legacyManifest] = await Promise.all([
       getRegistryStats(env.DB),
       listFilings(env.DB, { status: statusFilter, q: queryFilter, limit: 150 }),
+      getLegacyManifest(env.LEGACY_CATALOG),
     ]);
-    return htmlResponse(renderRegisterPage({ locale, stats, filings, statusFilter, queryFilter }));
+    return htmlResponse(renderRegisterPage({ locale, stats, filings, statusFilter, queryFilter, legacyManifest }));
   }
 
   if (path === "/verify") {

@@ -18,6 +18,19 @@ interface D1Database {
   prepare(query: string): D1PreparedStatement;
 }
 
+interface R2ObjectBody {
+  readonly key?: string;
+  readonly size?: number;
+  readonly body: ReadableStream<Uint8Array>;
+  arrayBuffer(): Promise<ArrayBuffer>;
+  text(): Promise<string>;
+  json<T = unknown>(): Promise<T>;
+}
+
+interface R2Bucket {
+  get(key: string): Promise<R2ObjectBody | null>;
+}
+
 interface ExecutionContext {
   waitUntil(promise: Promise<unknown>): void;
   passThroughOnException(): void;

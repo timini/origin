@@ -22,8 +22,10 @@ For the initial public launch of **Origin**, the priority is **near-\$0/mo fixed
    - `source = 'claim'` (`verified`) always wins over `source = 'etl'` (`legacy`).
 3. **Catalog & search passthrough: Live MusicBrainz WS2 + Cover Art Archive + iTunes Search.**
    Instead of running an always-on MeiliSearch VM ($8–25/mo) and loading 25M rows into BigQuery on Day 1, global search and artist/release/recording dossiers query MusicBrainz WS2 (CC0) and Cover Art Archive live at request time, overlaid with local D1 badge status and the automatic pre-2023 `legacy` cutoff rule. Resolved Apple Music / iTunes deep links are cached in D1 `streaming_links`.
-4. **GCP Terraform schemas retained.**
-   `infra/terraform/` remains the blueprint for analytical warehouse / B2B export workloads once catalog volume or licensor CSV demand justifies BigQuery + Firestore.
+4. **Pre-2023 Legacy Archive in Cloudflare R2 (`origin-legacy-catalog`).**
+   To pre-load the full pre-2023 MusicBrainz catalog at **$0/mo**, `.github/workflows/legacy-catalog-etl.yml` runs monthly on GitHub Actions, streaming official CC0 `mbdump-derived.tar.bz2` + `mbdump.tar.bz2` through DuckDB (`scripts/etl/build_legacy_r2_shards.py`) to materialize gzipped 3-char prefix TSV shards (`mbid/<hex3>.tsv.gz` and `isrc/<prefix3>.tsv.gz`) plus an atomic `manifest.json`. The Worker checks D1 first and falls back to R2 only when D1 has no row, preserving strict [ADR-0004](./0004-etl-pipeline.md) precedence (`disputed` > `verified` > `legacy`).
+5. **Cloudflare Terraform IaC & GCP analytical blueprints.**
+   Live Cloudflare resources (D1 `origin-db`, R2 `origin-legacy-catalog`, and Worker `origin-music`) are defined in Terraform under `infra/terraform/cloudflare/`. `infra/terraform/` root modules remain the blueprint for BigQuery / Firestore analytical workloads at higher scale.
 
 ## Consequences
 

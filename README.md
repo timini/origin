@@ -3,7 +3,7 @@
 > The public register of human-made music. Independent, not-for-profit,
 > audited annually.
 
-- **Live production site:** <https://origin-music.tim-5f9.workers.dev> (Cloudflare Workers + D1 `origin-db`)
+- **Live production site:** <https://origin-music.tim-5f9.workers.dev> (Cloudflare Workers + D1 `origin-db` + R2 `origin-legacy-catalog`)
 - **Public REST API:** <https://origin-music.tim-5f9.workers.dev/api-docs>
 
 ## Layout
@@ -18,7 +18,9 @@ human-music/
 │   └── ui/         Shared React component library (@pulse/ui) & CSS tokens
 ├── infra/
 │   ├── d1/         Cloudflare D1 schema + seed SQL
-│   └── terraform/  GCP analytical warehouse blueprints
+│   └── terraform/  GCP analytical warehouse + Cloudflare IaC (`cloudflare/`)
+├── scripts/
+│   └── etl/        DuckDB ETL streaming MusicBrainz dumps into R2 shards
 ├── specs/          Product spec + branding direction
 ├── docs/
 │   ├── adr/        Architecture Decision Records
@@ -140,6 +142,6 @@ We work red → green → refactor.
 When the component renders user-facing text, call `useI18n()` for the
 default strings and **add the keys to both `en.ts` and `fr.ts`**.
 
-## Live Deployment (Cloudflare Workers + D1)
+## Live Deployment (Cloudflare Workers + D1 + R2)
 
-Production runs `@origin/worker` (`apps/worker/`) at <https://origin-music.tim-5f9.workers.dev>, bound directly to Cloudflare D1 (`origin-db`) with shared CSS/i18n/MusicBrainz/deep-link libraries from `packages/ui` and `apps/web/lib`. Fixed hosting cost on Cloudflare's free tier is **\$0/month**. See [ADR-0006](./docs/adr/0006-cloudflare-workers-d1-hosting.md).
+Production runs `@origin/worker` (`apps/worker/`) at <https://origin-music.tim-5f9.workers.dev>, bound to Cloudflare D1 (`origin-db`) for hot claims/disputes and Cloudflare R2 (`origin-legacy-catalog`) for the sharded pre-2023 MusicBrainz archive (`mbid/<hex3>.tsv.gz`, `isrc/<prefix3>.tsv.gz`, `manifest.json`). Infrastructure is defined in Terraform under [`infra/terraform/cloudflare/`](./infra/terraform/cloudflare/), and a monthly GitHub Actions workflow ([`.github/workflows/legacy-catalog-etl.yml`](./.github/workflows/legacy-catalog-etl.yml)) streams MusicBrainz CC0 fullexport dumps through DuckDB into R2 with zero egress cost on Cloudflare's free tier (**\$0/month**). See [ADR-0006](./docs/adr/0006-cloudflare-workers-d1-hosting.md).

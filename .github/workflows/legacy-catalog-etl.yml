@@ -1,0 +1,59 @@
+name: Populate Pre-2023 Legacy Catalog (R2)
+
+on:
+  workflow_dispatch:
+    inputs:
+      cutoff_year:
+        description: "Cutoff year (works with release year < cutoff_year are indexed as Legacy)"
+        required: false
+        default: "2023"
+  schedule:
+    # Monthly refresh on the 2nd of each month at 04:00 UTC
+    - cron: "0 4 2 * *"
+
+jobs:
+  etl:
+    name: Build & upload MusicBrainz pre-AI shards to R2
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Free extra runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pbzip2
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq pbzip2
+
+      - name: Set up Python & ETL dependencies
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python packages
+        run: pip install --quiet duckdb boto3
+
+      - name: Run ETL unit tests
+        env:
+          PYTHONPATH: scripts/etl
+        run: python3 -m unittest scripts/etl/test_etl.py
+
+      - name: Stream MusicBrainz dump & upload R2 shards
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          mkdir -p /tmp/origin-shards
+          python3 scripts/etl/build_legacy_r2_shards.py \
+            --cutoff-year "${{ inputs.cutoff_year || '2023' }}" \
+            --out-dir /tmp/origin-shards \
+            --memory-limit 10GB \
+            --upload-r2
+          cat /tmp/origin-shards/manifest.json

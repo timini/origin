@@ -1,6 +1,8 @@
+import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import type { D1Database, D1PreparedStatement } from "../env";
+import type { D1Database, D1PreparedStatement, R2Bucket, R2ObjectBody } from "../env";
 import { handleRequest } from "../index";
+import { resetLegacyManifestCache } from "../legacy-r2";
 import { escapeHtml } from "../ui";
 
 interface SeedState {
@@ -74,7 +76,7 @@ function createMockDb(): { db: D1Database; state: SeedState } {
     }
 
     if (norm.startsWith("select") && norm.includes("from badges")) {
-      if (norm.includes("isrc = ?")) {
+      if (norm.includes("isrc")) {
         const key = String(args[0] || "").replace(/[^A-Z0-9]/gi, "").toUpperCase();
         return { results: state.badges.filter((b) => String(b.isrc || "").toUpperCase() === key) };
       }
@@ -196,6 +198,37 @@ function createMockDb(): { db: D1Database; state: SeedState } {
   return { db, state };
 }
 
+function createMockR2(files: Record<string, string | Uint8Array>): R2Bucket {
+  return {
+    async get(key: string): Promise<R2ObjectBody | null> {
+      const val = files[key];
+      if (val === undefined) return null;
+      const bytes = typeof val === "string" ? new TextEncoder().encode(val) : val;
+      return {
+        key,
+        size: bytes.byteLength,
+        body: new ReadableStream({
+          start(controller) {
+            controller.enqueue(bytes);
+            controller.close();
+          },
+        }),
+        async arrayBuffer() {
+          const copy = new Uint8Array(bytes.byteLength);
+          copy.set(bytes);
+          return copy.buffer;
+        },
+        async text() {
+          return new TextDecoder().decode(bytes);
+        },
+        async json<T>() {
+          return JSON.parse(new TextDecoder().decode(bytes)) as T;
+        },
+      };
+    },
+  };
+}
+
 describe("@origin/worker", () => {
   it("escapes unsafe HTML characters", () => {
     expect(escapeHtml(`<script>"xss"&'</script>`)).toBe("&lt;script&gt;&quot;xss&quot;&amp;&#39;&lt;/script&gt;");
@@ -231,6 +264,83 @@ describe("@origin/worker", () => {
     expect(work.mbid).toBe("00000001-0284-4109-8000-000000000001");
     expect(work.id).toBe("№ 000412");
     expect(work.status).toBe("registered");
+  });
+
+  it("resolves pre-2023 works from gzipped R2 shards and preserves D1 override precedence", async () => {
+    resetLegacyManifestCache();
+    const { db, state } = createMockDb();
+    const beatlesMbid = "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d";
+    const okComputerRecMbid = "22222222-3333-4444-5555-666666666666";
+    const overriddenMbid = "00000001-0284-4109-8000-000000000001";
+
+    const r2 = createMockR2({
+      "manifest.json": JSON.stringify({
+        version: 1,
+        cutoffDate: "2023-01-01",
+        dumpVersion: "20261216-002810",
+        generatedAt: "2026-12-18T17:40:00Z",
+        counts: { artists: 2400000, releaseGroups: 3400000, recordings: 31000000, isrcs: 6800000, totalWorks: 36800000 },
+        shardPrefixLen: 3,
+        format: "tsv-gz-v1",
+      }),
+      "mbid/b10.tsv.gz": gzipSync(`${beatlesMbid}\ta\t1960\tThe Beatles\tThe Beatles\tGB\n`),
+      "mbid/000.tsv.gz": gzipSync(`${overriddenMbid}\ta\t2015\tMóra Lindqvist\tMóra Lindqvist\tSE\n`),
+      "isrc/GBU.tsv.gz": gzipSync(`GBUM71705988\t${okComputerRecMbid}\t1997\tParanoid Android\tRadiohead\n`),
+    });
+
+    const healthRes = await handleRequest(new Request("https://origin.test/api/v1/health"), {
+      DB: db,
+      LEGACY_CATALOG: r2,
+    });
+    const health = (await healthRes.json()) as {
+      database: string;
+      legacyCatalog: { counts: { totalWorks: number } } | null;
+    };
+    expect(health.database).toBe("d1+r2");
+    expect(health.legacyCatalog?.counts.totalWorks).toBe(36800000);
+
+    const homeRes = await handleRequest(new Request("https://origin.test/"), {
+      DB: db,
+      LEGACY_CATALOG: r2,
+    });
+    expect(await homeRes.text()).toContain("36,800,000");
+
+    const mbidRes = await handleRequest(new Request(`https://origin.test/api/v1/works/${beatlesMbid}`), {
+      DB: db,
+      LEGACY_CATALOG: r2,
+    });
+    expect(mbidRes.status).toBe(200);
+    const mbidBody = (await mbidRes.json()) as { status: string; signatory: string; source: string };
+    expect(mbidBody.status).toBe("legacy");
+    expect(mbidBody.signatory).toBe("The Beatles");
+    expect(mbidBody.source).toBe("etl");
+
+    const isrcRes = await handleRequest(new Request("https://origin.test/api/v1/works/GB-UM7-17-05988"), {
+      DB: db,
+      LEGACY_CATALOG: r2,
+    });
+    expect(isrcRes.status).toBe(200);
+    const isrcBody = (await isrcRes.json()) as { status: string; work: string; signatory: string };
+    expect(isrcBody.status).toBe("legacy");
+    expect(isrcBody.work).toBe("Paranoid Android");
+    expect(isrcBody.signatory).toBe("Radiohead");
+
+    // D1 verified row must win over R2 legacy row for the same MBID
+    const overrideRes = await handleRequest(new Request(`https://origin.test/api/v1/works/${overriddenMbid}`), {
+      DB: db,
+      LEGACY_CATALOG: r2,
+    });
+    const overrideBody = (await overrideRes.json()) as { status: string; source: string };
+    expect(overrideBody.status).toBe("registered");
+    expect(overrideBody.source).toBe("claim");
+
+    // Adding a D1 dispute overrides even if someone later adds verified/legacy
+    if (state.badges[0]) state.badges[0].status = "disputed";
+    const disputedRes = await handleRequest(new Request(`https://origin.test/api/v1/works/${overriddenMbid}`), {
+      DB: db,
+      LEGACY_CATALOG: r2,
+    });
+    expect(((await disputedRes.json()) as { status: string }).status).toBe("disputed");
   });
 
   it("exports CSV from /api/v1/export.csv", async () => {
