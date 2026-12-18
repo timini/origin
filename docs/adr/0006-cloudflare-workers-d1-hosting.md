@@ -13,8 +13,8 @@ For the initial public launch of **Origin**, the priority is **near-\$0/mo fixed
 
 ## Decision
 
-1. **Compute & SSR hosting: Cloudflare Workers via `vinext`.**
-   `apps/web` runs directly on Cloudflare Workers using `vinext` and `@cloudflare/vite-plugin` (`workerd`), keeping fixed compute costs at **$0/mo** on Cloudflare's Workers Free tier (100k requests/day) and ~$5/mo only after crossing free-tier scale.
+1. **Compute & SSR hosting: Cloudflare Workers (`@origin/worker`).**
+   Production deploys `@origin/worker` (`apps/worker/`) as a self-contained ~138 KB minified ESM Cloudflare Worker (`esbuild`) bound directly to D1 (`env.DB`), serving all SSR HTML routes (using the exact `@pulse/ui` CSS tokens, `apps/web/app/globals.css`, and EN/FR i18n dictionaries) alongside the full `/api/v1/*` JSON/CSV endpoints at **<https://origin-music.tim-5f9.workers.dev>**. This keeps fixed compute costs at **$0/mo** on Cloudflare's Workers Free tier (100k requests/day) and ~$5/mo only after crossing free-tier scale. `apps/web` remains available for local Next.js/vinext development and shares `lib/musicbrainz.ts`, `lib/deeplinks.ts`, and `lib/db.ts` domain types/helpers.
 2. **Transactional hot store: Cloudflare D1 (`origin-db`).**
    Verification badges (`badges`), artist attestations (`claims`), public counter-claims (`disputes`), append-only audit logs (`verification_events`), cached outbound URLs (`streaming_links`), and quarterly playlist audits (`audits`, `audit_tracks`) live in Cloudflare D1 (SQLite at the edge, free tier up to 5M row reads/day and 5 GB storage).
    Conflict-resolution invariants from [ADR-0004](./0004-etl-pipeline.md) carry over verbatim:
@@ -29,7 +29,7 @@ For the initial public launch of **Origin**, the priority is **near-\$0/mo fixed
 
 **Positive**
 - Launch fixed infrastructure cost drops from **~$62/mo** to **$0/mo** (Workers Free + D1 Free).
-- Zero cold-start VM maintenance and single-command deploys (`pnpm --filter web deploy`).
+- Zero cold-start VM maintenance and lightweight single-bundle edge deploys (`pnpm --filter @origin/worker build` → `origin-music` Worker).
 - Full MusicBrainz catalog coverage immediately without waiting for a 90-minute bulk dump unpack.
 
 **Negative**

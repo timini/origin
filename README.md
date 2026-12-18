@@ -3,15 +3,22 @@
 > The public register of human-made music. Independent, not-for-profit,
 > audited annually.
 
+- **Live production site:** <https://origin-music.tim-5f9.workers.dev> (Cloudflare Workers + D1 `origin-db`)
+- **Public REST API:** <https://origin-music.tim-5f9.workers.dev/api-docs>
+
 ## Layout
 
 ```
 human-music/
 ├── apps/
-│   ├── web/        Next.js 15 (App Router) — the public product
+│   ├── web/        Next.js 15 (App Router) — local dev app & shared domain libs
+│   ├── worker/     @origin/worker — single-file Cloudflare Worker + D1 edge SSR app
 │   └── ui-book/    Storybook — the component gallery
 ├── packages/
-│   └── ui/         Shared React component library (@pulse/ui)
+│   └── ui/         Shared React component library (@pulse/ui) & CSS tokens
+├── infra/
+│   ├── d1/         Cloudflare D1 schema + seed SQL
+│   └── terraform/  GCP analytical warehouse blueprints
 ├── specs/          Product spec + branding direction
 ├── docs/
 │   ├── adr/        Architecture Decision Records
@@ -40,8 +47,10 @@ pnpm install
 | Command | What it does |
 |---|---|
 | `pnpm web`        | Next.js app at <http://localhost:3000> |
+| `pnpm --filter @origin/worker build` | Bundle single-file Cloudflare Worker (`apps/worker/dist/worker.js`) |
+| `pnpm --filter @origin/worker typecheck` | Type-check the Cloudflare Worker app |
 | `pnpm storybook`  | UI book at <http://localhost:6006> |
-| `pnpm test`       | Every package's tests via Turbo |
+| `pnpm test`       | Every package's tests via Turbo (`@pulse/ui`, `web`, `@origin/worker`) |
 | `pnpm build`      | Build everything |
 | `pnpm --filter @pulse/ui test:watch` | Watch tests in the UI package |
 
@@ -131,11 +140,6 @@ We work red → green → refactor.
 When the component renders user-facing text, call `useI18n()` for the
 default strings and **add the keys to both `en.ts` and `fr.ts`**.
 
-## Next moves
+## Live Deployment (Cloudflare Workers + D1)
 
-- Build `/artist/[mbid]` and `/verify` routes in `apps/web` using the
-  Origin components.
-- Wire Firebase Auth + Firestore + BigQuery per the
-  [ADRs in `docs/adr/`](./docs/adr/).
-- Connect locale to a cookie or `[locale]` route segment in Next.js so
-  the French build is reachable in production.
+Production runs `@origin/worker` (`apps/worker/`) at <https://origin-music.tim-5f9.workers.dev>, bound directly to Cloudflare D1 (`origin-db`) with shared CSS/i18n/MusicBrainz/deep-link libraries from `packages/ui` and `apps/web/lib`. Fixed hosting cost on Cloudflare's free tier is **\$0/month**. See [ADR-0006](./docs/adr/0006-cloudflare-workers-d1-hosting.md).
