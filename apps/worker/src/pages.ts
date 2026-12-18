@@ -36,6 +36,13 @@ import {
   type AnyStatus,
   type Locale,
 } from "./ui";
+import {
+  ORIGIN_FAQS,
+  buildBreadcrumbJsonLd,
+  buildEntityJsonLd,
+  buildHomeJsonLd,
+  buildHowFaqJsonLd,
+} from "./seo";
 
 export interface UnifiedSearchHit {
   mbid: string;
@@ -227,18 +234,18 @@ export function renderHomePage(params: {
     ? Intl.NumberFormat("en-US").format(stats.legacyCount + r2Total)
     : String(stats.legacyCount);
   const legacySub = r2Total
-    ? "Pre-2023 MusicBrainz archive"
-    : "pre-2023 cutoff";
+    ? "Pre-2023 catalog"
+    : "Pre-2023 cutoff";
 
   const hero = `<section class="hero">
     <div class="wrap">
       <div class="eyebrow">
-        <span class="crest"></span>
+        <span class="crest" aria-hidden="true"></span>
         <span>§ 01 · A public register</span>
-        <span class="dotsep">/</span>
+        <span class="dotsep" aria-hidden="true">/</span>
         <span>Volume I · MusicBrainz + Pre-2023 Archive</span>
       </div>
-      <h1>Look up<br />who made<br />the <span class="ink-blue">music</span>.</h1>
+      <h1>Look up<br />who made<br />the <em class="ink-blue">music</em>.</h1>
       <p class="lede">Origin is the public register of human-made music. Search any artist, ISRC, MusicBrainz UUID, or streaming URL — we’ll tell you who attested to it, when, and on whose witness.</p>
       ${renderSearchHero({ locale, examples: [...c.heroExamples] })}
       <div class="stats-wrap">
@@ -264,14 +271,15 @@ export function renderHomePage(params: {
       </div>
       <div class="table-scroll-region" tabindex="0" role="region" aria-label="Recent public filings">
         <table class="ledger-table responsive-stack">
+          <caption class="visually-hidden">Recent public filings in the Origin register</caption>
           <thead>
             <tr>
-              <th style="width:120px">${escapeHtml(c.colNum)}</th>
-              <th>${escapeHtml(c.colSignatory)}</th>
-              <th>${escapeHtml(c.colIsrc)}</th>
-              <th>${escapeHtml(c.colWitness)}</th>
-              <th>${escapeHtml(c.colUpdated)}</th>
-              <th class="r">${escapeHtml(c.colStatus)}</th>
+              <th scope="col" style="width:120px">${escapeHtml(c.colNum)}</th>
+              <th scope="col">${escapeHtml(c.colSignatory)}</th>
+              <th scope="col">${escapeHtml(c.colIsrc)}</th>
+              <th scope="col">${escapeHtml(c.colWitness)}</th>
+              <th scope="col">${escapeHtml(c.colUpdated)}</th>
+              <th scope="col" class="r">${escapeHtml(c.colStatus)}</th>
             </tr>
           </thead>
           <tbody>
@@ -348,6 +356,7 @@ export function renderHomePage(params: {
     description: c.homeDesc,
     path: "/",
     locale,
+    jsonLd: buildHomeJsonLd(stats, legacyManifest ?? null),
     body: hero + filingsTable + marks + how + cta,
   });
 }
@@ -400,16 +409,16 @@ export function renderSearchPage(params: {
   }
 
   if (results.length > 0) {
-    sections.push(`<div class="table-scroll-region" tabindex="0">
+    sections.push(`<div class="table-scroll-region" tabindex="0" role="region" aria-label="Search results">
       <table class="ledger-table responsive-stack">
         <thead>
           <tr>
-            <th>Match</th>
-            <th>Kind</th>
-            <th>Artist / Detail</th>
-            <th>Date</th>
-            <th>Origin status</th>
-            <th class="r">Action</th>
+            <th scope="col">Match</th>
+            <th scope="col">Kind</th>
+            <th scope="col">Artist / Detail</th>
+            <th scope="col">Date</th>
+            <th scope="col">Origin status</th>
+            <th scope="col" class="r">Action</th>
           </tr>
         </thead>
         <tbody>
@@ -433,9 +442,9 @@ export function renderSearchPage(params: {
     </div>`);
   } else if (localMatches && localMatches.length > 0) {
     sections.push(`<h3 style="margin-bottom:12px">Matching entries in local Origin register</h3>
-    <div class="table-scroll-region" tabindex="0">
+    <div class="table-scroll-region" tabindex="0" role="region" aria-label="Local register matches">
       <table class="ledger-table responsive-stack">
-        <thead><tr><th>№</th><th>Signatory · Work</th><th>ISRC</th><th>Witness</th><th>Updated</th><th class="r">Status</th></tr></thead>
+        <thead><tr><th scope="col">№</th><th scope="col">Signatory · Work</th><th scope="col">ISRC</th><th scope="col">Witness</th><th scope="col">Updated</th><th scope="col" class="r">Status</th></tr></thead>
         <tbody>${localMatches.map((row) => renderBadgeRowHtml(row, locale)).join("")}</tbody>
       </table>
     </div>`);
@@ -453,6 +462,8 @@ export function renderSearchPage(params: {
     title: query ? `Search: ${query} — Origin` : "Search — Origin",
     description: "Search human-made music verification status by ISRC, MBID, artist, release, or streaming link.",
     path: "/search",
+    canonicalPath: "/search",
+    noindex: Boolean(query),
     locale,
     body: sections.join(""),
   });
@@ -501,9 +512,9 @@ export function renderEntityPage(params: {
       subTableHtml = `<section style="padding:16px 0 40px">
         <div class="wrap">
           <h2 style="margin-bottom:14px">Release catalog (${rgs.length})</h2>
-          <div class="table-scroll-region" tabindex="0">
+          <div class="table-scroll-region" tabindex="0" role="region" aria-label="Release catalog">
             <table class="ledger-table responsive-stack">
-              <thead><tr><th>Title</th><th>Format</th><th>Released</th><th class="r">Origin status</th></tr></thead>
+              <thead><tr><th scope="col">Title</th><th scope="col">Format</th><th scope="col">Released</th><th scope="col" class="r">Origin status</th></tr></thead>
               <tbody>
                 ${rgs
                   .map((rg) => {
@@ -574,13 +585,13 @@ export function renderEntityPage(params: {
   const body = `
     <section style="padding:48px 0 36px">
       <div class="wrap">
-        <div class="sx">
+        <nav class="sx" aria-label="Breadcrumb">
           <a href="/register">§ Register</a>
-          <span class="dotsep">/</span>
+          <span class="dotsep" aria-hidden="true">/</span>
           <span class="mono">${escapeHtml(entityType)}</span>
-          <span class="dotsep">/</span>
+          <span class="dotsep" aria-hidden="true">/</span>
           <span class="mono">${escapeHtml(mbid)}</span>
-        </div>
+        </nav>
 
         <div style="display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap;margin-top:16px">
           ${coverHtml}
@@ -640,9 +651,9 @@ export function renderEntityPage(params: {
         ? `<section style="padding:16px 0 72px">
             <div class="wrap">
               <h2 style="margin-bottom:14px">Verification Audit Trail (${events.length})</h2>
-              <div class="table-scroll-region" tabindex="0">
+              <div class="table-scroll-region" tabindex="0" role="region" aria-label="Verification audit trail">
                 <table class="ledger-table responsive-stack">
-                  <thead><tr><th>Timestamp</th><th>Actor</th><th>Reason</th><th class="r">Status</th></tr></thead>
+                  <thead><tr><th scope="col">Timestamp</th><th scope="col">Actor</th><th scope="col">Reason</th><th scope="col" class="r">Status</th></tr></thead>
                   <tbody>
                     ${events
                       .map(
@@ -663,10 +674,21 @@ export function renderEntityPage(params: {
     }
   `;
 
+  const entityDesc = `Origin provenance record for ${title}: status ${effectiveStatus}, registry ${serial}${lifeDate ? `, documented date ${lifeDate}` : ""}.`;
   return renderShell({
     title: `${title} — Origin`,
-    description: `Origin human-music verification status for ${title}.`,
+    description: entityDesc,
     path: entityHref(entityType, mbid),
+    ogType: entityType === "artist" ? "profile" : "music.song",
+    jsonLd: buildEntityJsonLd({
+      entityType,
+      mbid,
+      title,
+      description: entityDesc,
+      isrc: badge?.isrc ?? recording?.isrcs?.[0] ?? null,
+      lifeDate,
+      sameAs: Array.from(mergedLinks.values()).map((l) => l.url),
+    }),
     locale,
     body,
   });
@@ -716,7 +738,7 @@ export function renderRegisterPage(params: {
           <div class="filter-tabs" role="navigation" aria-label="Filter register by status">
             ${statuses
               .map(
-                (t) => `<a href="${filterHref(t.key)}" class="filter-tab ${(statusFilter || "all") === t.key ? "active" : ""}">${escapeHtml(t.label)}</a>`,
+                (t) => `<a href="${filterHref(t.key)}" class="filter-tab ${(statusFilter || "all") === t.key ? "active" : ""}"${(statusFilter || "all") === t.key ? ' aria-current="page"' : ""}>${escapeHtml(t.label)}</a>`,
               )
               .join("")}
           </div>
@@ -731,23 +753,26 @@ export function renderRegisterPage(params: {
 
     <section style="padding:36px 0 80px">
       <div class="wrap" style="display:flex;flex-direction:column;gap:24px">
-        <form action="/register" method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-          ${statusFilter !== "all" ? `<input type="hidden" name="status" value="${escapeHtml(statusFilter)}" />` : ""}
-          <input id="register-q" name="q" type="search" value="${escapeHtml(queryFilter)}" placeholder="Filter by artist, work, ISRC, or MBID…" aria-label="Filter register" class="field" style="max-width:420px" />
-          <button type="submit" class="btn sm">Filter</button>
-          ${queryFilter ? `<a href="${filterHref(statusFilter)}" class="btn-link">Clear filter</a>` : ""}
-        </form>
+        <search aria-label="Filter public register">
+          <form action="/register" method="get" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            ${statusFilter !== "all" ? `<input type="hidden" name="status" value="${escapeHtml(statusFilter)}" />` : ""}
+            <input id="register-q" name="q" type="search" value="${escapeHtml(queryFilter)}" placeholder="Filter by artist, work, ISRC, or MBID…" aria-label="Filter register" class="field" style="max-width:420px" />
+            <button type="submit" class="btn sm">Filter</button>
+            ${queryFilter ? `<a href="${filterHref(statusFilter)}" class="btn-link">Clear filter</a>` : ""}
+          </form>
+        </search>
 
         <div class="table-scroll-region" tabindex="0" role="region" aria-label="Full Origin register ledger">
           <table class="ledger-table responsive-stack">
+            <caption class="visually-hidden">Public Origin register filings</caption>
             <thead>
               <tr>
-                <th style="width:120px">${escapeHtml(c.colNum)}</th>
-                <th>${escapeHtml(c.colSignatory)}</th>
-                <th>${escapeHtml(c.colIsrc)}</th>
-                <th>${escapeHtml(c.colWitness)}</th>
-                <th>${escapeHtml(c.colUpdated)}</th>
-                <th class="r">${escapeHtml(c.colStatus)}</th>
+                <th scope="col" style="width:120px">${escapeHtml(c.colNum)}</th>
+                <th scope="col">${escapeHtml(c.colSignatory)}</th>
+                <th scope="col">${escapeHtml(c.colIsrc)}</th>
+                <th scope="col">${escapeHtml(c.colWitness)}</th>
+                <th scope="col">${escapeHtml(c.colUpdated)}</th>
+                <th scope="col" class="r">${escapeHtml(c.colStatus)}</th>
               </tr>
             </thead>
             <tbody>
@@ -771,6 +796,12 @@ export function renderRegisterPage(params: {
     title: "The Public Register — Origin",
     description: "Browse verified human-made music filings, pre-2023 legacy records, and disputes.",
     path: "/register",
+    canonicalPath: "/register",
+    noindex: Boolean(queryFilter),
+    jsonLd: buildBreadcrumbJsonLd([
+      { name: "Home", path: "/" },
+      { name: "The Register", path: "/register" },
+    ]),
     locale,
     body,
   });
@@ -809,12 +840,14 @@ export function renderVerifyPage(params: {
           <form id="verify-claim-form" class="origin-form" novalidate style="margin-top:16px">
             <div class="form-field">
               <label for="claim-mbid">MusicBrainz Artist UUID (MBID) *</label>
-              <span class="hint">36-character UUID from MusicBrainz</span>
-              <input id="claim-mbid" name="artistMbid" required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" value="${escapeHtml(prefillMbid)}" placeholder="a74b1b7f-71a5-4011-9441-d0b5e4122711" />
+              <span id="claim-mbid-hint" class="hint">36-character UUID from MusicBrainz</span>
+              <input id="claim-mbid" name="artistMbid" required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" aria-describedby="claim-mbid-hint" data-error="claim-mbid-error" value="${escapeHtml(prefillMbid)}" placeholder="a74b1b7f-71a5-4011-9441-d0b5e4122711" />
+              <div id="claim-mbid-error" class="error-msg">Error: Enter a valid 36-character MusicBrainz UUID (e.g. a74b1b7f-71a5-4011-9441-d0b5e4122711).</div>
             </div>
             <div class="form-field">
               <label for="claim-artist-name">Artist / Signatory Name *</label>
-              <input id="claim-artist-name" name="artistName" required value="${escapeHtml(prefillName)}" placeholder="Nordmark Quartet" />
+              <input id="claim-artist-name" name="artistName" required data-error="claim-artist-error" value="${escapeHtml(prefillName)}" placeholder="Nordmark Quartet" />
+              <div id="claim-artist-error" class="error-msg">Error: Enter the artist or ensemble name.</div>
             </div>
             <div class="form-field">
               <label for="claim-work-title">Track or Release Title (optional)</label>
@@ -826,12 +859,14 @@ export function renderVerifyPage(params: {
             </div>
             <div class="form-field">
               <label for="claim-signatory-name">Legal Signatory Name *</label>
-              <input id="claim-signatory-name" name="signatoryName" required placeholder="Full legal name" />
+              <input id="claim-signatory-name" name="signatoryName" required autocomplete="name" data-error="claim-signatory-error" placeholder="Full legal name" />
+              <div id="claim-signatory-error" class="error-msg">Error: Enter the full legal name of the person signing this attestation.</div>
             </div>
             <div class="form-field">
               <label for="claim-signatory-email">Contact Email *</label>
-              <span class="hint">Private audit contact; never published on the open ledger</span>
-              <input id="claim-signatory-email" name="signatoryEmail" type="email" required placeholder="studio@example.org" />
+              <span id="claim-email-hint" class="hint">Private audit contact; never published on the open ledger</span>
+              <input id="claim-signatory-email" name="signatoryEmail" type="email" inputmode="email" autocomplete="email" required aria-describedby="claim-email-hint" data-error="claim-email-error" placeholder="studio@example.org" />
+              <div id="claim-email-error" class="error-msg">Error: Enter a valid email address in the format studio@example.org.</div>
             </div>
             <div class="form-field">
               <label for="claim-witness">Co-signing Witness / Studio / Union</label>
@@ -839,12 +874,13 @@ export function renderVerifyPage(params: {
             </div>
             <div class="form-field">
               <label for="claim-proof">Supporting Evidence URL (optional)</label>
-              <input id="claim-proof" name="proofUrl" type="url" placeholder="https://bandcamp.com/…" />
+              <input id="claim-proof" name="proofUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://bandcamp.com/…" />
             </div>
             <div class="form-field">
               <label for="claim-attestation">Human-Origin Attestation Text *</label>
-              <span class="hint">Describe session musicians, studio recording, or master stems (min. 20 chars)</span>
-              <textarea id="claim-attestation" name="attestationText" required minlength="20" rows="4" placeholder="I attest under Charter §4.2.2 that this recording was composed and performed by human musicians without generative AI synthesis…"></textarea>
+              <span id="claim-att-hint" class="hint">Describe session musicians, studio recording, or master stems (min. 20 chars)</span>
+              <textarea id="claim-attestation" name="attestationText" required minlength="20" rows="4" aria-describedby="claim-att-hint" data-error="claim-att-error" placeholder="I attest under Charter §4.2.2 that this recording was composed and performed by human musicians without generative AI synthesis…"></textarea>
+              <div id="claim-att-error" class="error-msg">Error: Enter an attestation statement of at least 20 characters.</div>
             </div>
             <div id="claim-form-status" aria-live="polite" style="margin:4px 0"></div>
             <button type="submit" class="btn">Sign &amp; issue Origin Stamp →</button>
@@ -861,102 +897,16 @@ export function renderVerifyPage(params: {
         </aside>
       </div>
     </section>
-
-    <script>
-      (function() {
-        var inp = document.getElementById('mb-lookup-input');
-        var btn = document.getElementById('mb-lookup-btn');
-        var out = document.getElementById('mb-lookup-results');
-        var form = document.getElementById('verify-claim-form');
-        var statusEl = document.getElementById('claim-form-status');
-        var receiptMeta = document.getElementById('claim-receipt-meta');
-
-        if (btn && inp) {
-          btn.addEventListener('click', function() {
-            var q = inp.value.trim();
-            if (!q) return;
-            out.textContent = 'Searching MusicBrainz…';
-            fetch('/api/v1/search?q=' + encodeURIComponent(q))
-              .then(function(r) { return r.json(); })
-              .then(function(data) {
-                var items = (data && data.results) || [];
-                if (!items.length) { out.textContent = 'No matches found.'; return; }
-                out.innerHTML = '';
-                items.slice(0, 6).forEach(function(item) {
-                  var b = document.createElement('button');
-                  b.type = 'button';
-                  b.className = 'btn ghost sm';
-                  b.style.display = 'block';
-                  b.style.width = '100%';
-                  b.style.textAlign = 'left';
-                  b.style.marginBottom = '6px';
-                  b.textContent = '[' + item.kind + '] ' + item.title + (item.artistCredit ? ' — ' + item.artistCredit : '') + ' (' + item.mbid.slice(0, 8) + '…)';
-                  b.addEventListener('click', function() {
-                    document.getElementById('claim-mbid').value = item.artistMbid || item.mbid;
-                    document.getElementById('claim-artist-name').value = item.artistCredit || item.title;
-                    if (item.kind !== 'artist') {
-                      document.getElementById('claim-work-title').value = item.title;
-                    }
-                    statusEl.textContent = 'Autofilled ' + (item.artistCredit || item.title);
-                  });
-                  out.appendChild(b);
-                });
-              })
-              .catch(function() { out.textContent = 'Search unavailable; enter UUID manually.'; });
-          });
-        }
-
-        if (form) {
-          form.addEventListener('submit', function(e) {
-            e.preventDefault();
-            var invalid = form.querySelectorAll(':invalid');
-            form.querySelectorAll('[aria-invalid]').forEach(function(el) { el.removeAttribute('aria-invalid'); });
-            if (invalid.length > 0) {
-              invalid.forEach(function(el) { el.setAttribute('aria-invalid', 'true'); });
-              invalid[0].focus();
-              statusEl.innerHTML = '<strong style="color:var(--stamp-red)">Please complete all required fields accurately.</strong>';
-              return;
-            }
-            statusEl.textContent = 'Recording signed attestation to the public ledger…';
-            fetch('/api/v1/claims', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                artistMbid: document.getElementById('claim-mbid').value.trim(),
-                artistName: document.getElementById('claim-artist-name').value.trim(),
-                workTitle: document.getElementById('claim-work-title').value.trim() || undefined,
-                isrc: document.getElementById('claim-isrc').value.trim() || undefined,
-                signatoryName: document.getElementById('claim-signatory-name').value.trim(),
-                signatoryEmail: document.getElementById('claim-signatory-email').value.trim(),
-                witnessName: document.getElementById('claim-witness').value.trim() || 'Self',
-                proofUrl: document.getElementById('claim-proof').value.trim() || undefined,
-                attestationText: document.getElementById('claim-attestation').value.trim()
-              })
-            })
-            .then(function(r) { return r.json().then(function(j) { return { ok: r.ok, body: j }; }); })
-            .then(function(res) {
-              if (!res.ok) {
-                statusEl.innerHTML = '<strong style="color:var(--stamp-red)">' + (res.body.error || 'Submission rejected') + '</strong>';
-                return;
-              }
-              var num = (res.body.badge && res.body.badge.registry_number) || 'ISSUED';
-              var mbid = (res.body.badge && res.body.badge.mbid) || document.getElementById('claim-mbid').value.trim();
-              statusEl.innerHTML = '<strong style="color:var(--stamp-blue)">Issued! Registry № ' + num + '</strong>';
-              receiptMeta.innerHTML = '<p><strong>Registry №:</strong> <span class="mono">' + num + '</span></p><p style="margin-top:12px"><a class="btn sm" href="/artist/' + encodeURIComponent(mbid) + '">Open public dossier →</a></p>';
-            })
-            .catch(function() {
-              statusEl.innerHTML = '<strong style="color:var(--stamp-red)">Network error submitting attestation.</strong>';
-            });
-          });
-        }
-      })();
-    </script>
   `;
 
   return renderShell({
     title: "Verify & Register — Origin",
     description: "Submit a Charter §4.2.2 human-made music attestation anchored to MusicBrainz.",
     path: "/verify",
+    jsonLd: buildBreadcrumbJsonLd([
+      { name: "Home", path: "/" },
+      { name: "Verify & Register", path: "/verify" },
+    ]),
     locale,
     body,
   });
@@ -1014,24 +964,27 @@ export function renderDisputesPage(params: {
           <form id="dispute-form" class="origin-form" novalidate style="margin-top:14px">
             <div class="form-field">
               <label for="dispute-mbid">MusicBrainz UUID *</label>
-              <input id="dispute-mbid" name="entityMbid" required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" value="${escapeHtml(prefillMbid)}" placeholder="00000001-0284-4109-8000-000000000001" />
+              <input id="dispute-mbid" name="entityMbid" required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" data-error="dispute-mbid-error" value="${escapeHtml(prefillMbid)}" placeholder="00000001-0284-4109-8000-000000000001" />
+              <div id="dispute-mbid-error" class="error-msg">Error: Enter a valid 36-character MusicBrainz UUID.</div>
             </div>
             <div class="form-field">
               <label for="dispute-name">Work or Artist Name *</label>
-              <input id="dispute-name" name="entityName" required value="${escapeHtml(prefillName)}" placeholder="Contested work title" />
+              <input id="dispute-name" name="entityName" required data-error="dispute-name-error" value="${escapeHtml(prefillName)}" placeholder="Contested work title" />
+              <div id="dispute-name-error" class="error-msg">Error: Enter the contested artist or work name.</div>
             </div>
             <div class="form-field">
               <label for="dispute-reporter">Reporter / Organisation</label>
-              <input id="dispute-reporter" name="reporterName" placeholder="Auditor name or collective" />
+              <input id="dispute-reporter" name="reporterName" autocomplete="name" placeholder="Auditor name or collective" />
             </div>
             <div class="form-field">
               <label for="dispute-evidence">Evidence URL (optional)</label>
-              <input id="dispute-evidence" name="evidenceUrl" type="url" placeholder="https://…" />
+              <input id="dispute-evidence" name="evidenceUrl" type="url" inputmode="url" placeholder="https://…" />
             </div>
             <div class="form-field">
               <label for="dispute-reason">Dispute Rationale *</label>
-              <span class="hint">Minimum 12 characters describing counter-evidence</span>
-              <textarea id="dispute-reason" name="reason" required minlength="12" rows="4" placeholder="Detail evidence of synthetic generation or misattributed credits…"></textarea>
+              <span id="dispute-reason-hint" class="hint">Minimum 12 characters describing counter-evidence</span>
+              <textarea id="dispute-reason" name="reason" required minlength="12" rows="4" aria-describedby="dispute-reason-hint" data-error="dispute-reason-error" placeholder="Detail evidence of synthetic generation or misattributed credits…"></textarea>
+              <div id="dispute-reason-error" class="error-msg">Error: Describe counter-evidence using at least 12 characters.</div>
             </div>
             <div id="dispute-status" aria-live="polite" style="margin:4px 0"></div>
             <button type="submit" class="btn">Record dispute</button>
@@ -1039,56 +992,16 @@ export function renderDisputesPage(params: {
         </section>
       </div>
     </section>
-
-    <script>
-      (function() {
-        var form = document.getElementById('dispute-form');
-        var statusEl = document.getElementById('dispute-status');
-        if (!form) return;
-        form.addEventListener('submit', function(e) {
-          e.preventDefault();
-          var invalid = form.querySelectorAll(':invalid');
-          form.querySelectorAll('[aria-invalid]').forEach(function(el) { el.removeAttribute('aria-invalid'); });
-          if (invalid.length > 0) {
-            invalid.forEach(function(el) { el.setAttribute('aria-invalid', 'true'); });
-            invalid[0].focus();
-            statusEl.innerHTML = '<strong style="color:var(--stamp-red)">Please provide a valid MBID, name, and rationale (12+ chars).</strong>';
-            return;
-          }
-          statusEl.textContent = 'Submitting dispute…';
-          fetch('/api/v1/disputes', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              entityMbid: document.getElementById('dispute-mbid').value.trim(),
-              entityType: 'artist',
-              entityName: document.getElementById('dispute-name').value.trim(),
-              reporterName: document.getElementById('dispute-reporter').value.trim() || undefined,
-              evidenceUrl: document.getElementById('dispute-evidence').value.trim() || undefined,
-              reason: document.getElementById('dispute-reason').value.trim()
-            })
-          })
-          .then(function(r) { return r.json().then(function(j) { return { ok: r.ok, body: j }; }); })
-          .then(function(res) {
-            if (!res.ok) {
-              statusEl.innerHTML = '<strong style="color:var(--stamp-red)">' + (res.body.error || 'Unable to file dispute') + '</strong>';
-              return;
-            }
-            statusEl.innerHTML = '<strong style="color:var(--stamp-red)">Dispute recorded. Reloading…</strong>';
-            setTimeout(function() { window.location.reload(); }, 900);
-          })
-          .catch(function() {
-            statusEl.innerHTML = '<strong style="color:var(--stamp-red)">Network error filing dispute.</strong>';
-          });
-        });
-      })();
-    </script>
   `;
 
   return renderShell({
     title: "Disputes — Origin",
     description: "Inspect open challenges and file a public dispute against any Origin verification record.",
     path: "/disputes",
+    jsonLd: buildBreadcrumbJsonLd([
+      { name: "Home", path: "/" },
+      { name: "Disputes", path: "/disputes" },
+    ]),
     locale,
     body,
   });
@@ -1160,62 +1073,45 @@ export function renderAuditsPage(params: {
         <section class="card bordered-ink" style="padding:24px">
           <h2>Interactive batch provenance checker</h2>
           <p class="soft" style="margin:6px 0 12px">Paste ISRCs or MusicBrainz UUIDs (one per line) to query <code>/api/v1/works/:id</code> in parallel.</p>
+          <label for="batch-isrc-input" class="visually-hidden">ISRCs or MusicBrainz UUIDs</label>
           <textarea id="batch-isrc-input" rows="4" class="field" style="width:100%;font-family:var(--mono)" placeholder="SE-ABC-26-00041&#10;00000001-0284-4109-8000-000000000001"></textarea>
           <button id="batch-check-btn" type="button" class="btn sm" style="margin-top:10px">Check batch</button>
-          <div id="batch-check-output" style="margin-top:16px"></div>
+          <div id="batch-check-output" aria-live="polite" style="margin-top:16px"></div>
         </section>
       </div>
     </section>
-
-    <script>
-      (function() {
-        var btn = document.getElementById('batch-check-btn');
-        var inp = document.getElementById('batch-isrc-input');
-        var out = document.getElementById('batch-check-output');
-        if (!btn || !inp || !out) return;
-        btn.addEventListener('click', function() {
-          var lines = inp.value.split(/\\r?\\n/).map(function(s) { return s.trim(); }).filter(Boolean).slice(0, 20);
-          if (!lines.length) { out.textContent = 'Enter at least one ISRC or MBID.'; return; }
-          out.textContent = 'Checking ' + lines.length + ' identifier(s)…';
-          Promise.all(lines.map(function(id) {
-            return fetch('/api/v1/works/' + encodeURIComponent(id))
-              .then(function(r) { return r.json().then(function(j) { return { id: id, ok: r.ok, body: j }; }); })
-              .catch(function() { return { id: id, ok: false, body: { error: 'Network error' } }; });
-          })).then(function(rows) {
-            var ul = document.createElement('ul');
-            ul.className = 'clean-list';
-            rows.forEach(function(r) {
-              var li = document.createElement('li');
-              li.textContent = r.id + ' → ' + (r.ok ? (r.body.status + ' — ' + r.body.signatory + (r.body.work ? ' / ' + r.body.work : '')) : 'unverified / not in register');
-              ul.appendChild(li);
-            });
-            out.innerHTML = '';
-            out.appendChild(ul);
-          });
-        });
-      })();
-    </script>
   `;
 
   return renderShell({
     title: "Catalog Audits — Origin",
     description: "Independent provenance audits of streaming playlists and interactive ISRC batch checker.",
     path: "/audits",
+    jsonLd: buildBreadcrumbJsonLd([
+      { name: "Home", path: "/" },
+      { name: "Catalog Audits", path: "/audits" },
+    ]),
     locale,
     body,
   });
 }
 
 export function renderHowPage(locale: Locale): string {
+  const faqItems = ORIGIN_FAQS.map(
+    (f) => `<details name="origin-faq" class="faq-item">
+      <summary>${escapeHtml(f.question)}</summary>
+      <div class="faq-body"><p>${escapeHtml(f.answer)}</p></div>
+    </details>`,
+  ).join("");
+
   const body = `
     <section class="page-header">
       <div class="wrap">
-        <div class="sx"><span>§ Methodology</span><span class="dotsep">/</span><span>Four Public Tiers</span></div>
+        <div class="sx"><span>§ Methodology</span><span class="dotsep" aria-hidden="true">/</span><span>Four Public Tiers</span></div>
         <h1>How verification works.</h1>
         <p class="lede">Origin classifies music by verifiable studio and archival provenance rather than black-box audio AI detectors.</p>
       </div>
     </section>
-    <section style="padding:40px 0 80px">
+    <section style="padding:40px 0 36px">
       <div class="wrap tier-grid">
         <article class="card bordered-ink" style="padding:24px"><h3>Tier 1 — Registered (Human)</h3><p class="soft">Issued when an artist, producer, label, or archivist signs Charter §4.2.2 with session proof anchored to MusicBrainz or ISRC.</p></article>
         <article class="card bordered-ink" style="padding:24px"><h3>Tier 2 — Pre-2023 Legacy</h3><p class="soft">Automatically inferred for works with documented release history prior to <strong>2023-01-01</strong>, predating consumer generative music models.</p></article>
@@ -1223,12 +1119,20 @@ export function renderHowPage(locale: Locale): string {
         <article class="card bordered-ink" style="padding:24px"><h3>Tier 4 — Under Dispute</h3><p class="soft">Triggered when counter-evidence of undisclosed generative synthesis or false credit attribution is logged publicly pending review.</p></article>
       </div>
     </section>
+    <section aria-labelledby="faq-heading" style="padding:24px 0 80px">
+      <div class="wrap">
+        <h2 id="faq-heading">Frequently asked questions</h2>
+        <p class="soft" style="margin-top:8px">How classification, pre-2023 indexing, precedence rules, and CC0 exports operate.</p>
+        <div class="faq-list">${faqItems}</div>
+      </div>
+    </section>
   `;
 
   return renderShell({
     title: "How Verification Works — Origin",
-    description: "Origin verification methodology and the four public classification tiers.",
+    description: "Origin verification methodology, the four public classification tiers, and frequently asked questions.",
     path: "/how",
+    jsonLd: buildHowFaqJsonLd(ORIGIN_FAQS),
     locale,
     body,
   });
@@ -1274,29 +1178,16 @@ export function renderCharterPage(locale: Locale): string {
         </div>
       </div>
     </section>
-    <script>
-      (function() {
-        document.querySelectorAll('.download-svg-btn').forEach(function(btn) {
-          btn.addEventListener('click', function() {
-            var card = btn.closest('[data-stamp-card]');
-            var svg = card && card.querySelector('svg');
-            if (!svg) return;
-            var blob = new Blob([svg.outerHTML], { type: 'image/svg+xml;charset=utf-8' });
-            var a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = btn.getAttribute('data-filename') || 'origin-seal.svg';
-            a.click();
-            URL.revokeObjectURL(a.href);
-          });
-        });
-      })();
-    </script>
   `;
 
   return renderShell({
     title: "Public Charter — Origin",
     description: "The Origin CC0 Public Charter and downloadable SVG verification marks.",
     path: "/charter",
+    jsonLd: buildBreadcrumbJsonLd([
+      { name: "Home", path: "/" },
+      { name: "Public Charter", path: "/charter" },
+    ]),
     locale,
     body,
   });
@@ -1310,6 +1201,8 @@ export function renderApiDocsPage(locale: Locale): string {
     { method: "GET", path: "/api/v1/artists/a74b1b7f-71a5-4011-9441-d0b5e4122711", desc: "Artist dossier, discography legacy status, and Origin record." },
     { method: "GET", path: "/api/v1/register?status=verified", desc: "Paginated JSON feed of public register filings." },
     { method: "GET", path: "/api/v1/export.csv", desc: "Full register export in RFC 4180 CSV (CC0)." },
+    { method: "GET", path: "/llms.txt", desc: "Machine-readable LLM & citation guide for Origin (summary + /llms-full.txt)." },
+    { method: "GET", path: "/sitemap.xml", desc: "XML sitemap indexing core pages and active register dossiers." },
     { method: "POST", path: "/api/v1/claims", desc: "Submit a signed Charter §4.2.2 human-origin claim." },
     { method: "POST", path: "/api/v1/disputes", desc: "Open a public dispute against an MBID." },
   ];
@@ -1317,7 +1210,7 @@ export function renderApiDocsPage(locale: Locale): string {
   const body = `
     <section class="page-header">
       <div class="wrap">
-        <div class="sx"><span>§ Developers</span><span class="dotsep">/</span><span>Open REST API v1</span></div>
+        <div class="sx"><span>§ Developers</span><span class="dotsep" aria-hidden="true">/</span><span>Open REST API v1</span></div>
         <h1>Public Origin API.</h1>
         <p class="lede">Unauthenticated public read access with permissive CORS across every endpoint.</p>
       </div>
@@ -1325,9 +1218,9 @@ export function renderApiDocsPage(locale: Locale): string {
 
     <section style="padding:40px 0 80px">
       <div class="wrap">
-        <div class="table-scroll-region" tabindex="0">
+        <div class="table-scroll-region" tabindex="0" role="region" aria-label="Public API endpoints">
           <table class="ledger-table responsive-stack">
-            <thead><tr><th>Method</th><th>Endpoint</th><th>Description</th><th class="r">Try</th></tr></thead>
+            <thead><tr><th scope="col">Method</th><th scope="col">Endpoint</th><th scope="col">Description</th><th scope="col" class="r">Try</th></tr></thead>
             <tbody>
               ${endpoints
                 .map(
@@ -1348,37 +1241,21 @@ export function renderApiDocsPage(locale: Locale): string {
         </div>
 
         <section class="card bordered-ink" style="padding:24px;margin-top:24px">
-          <h2>Interactive API playground</h2>
-          <pre id="api-playground-out" style="margin-top:12px;overflow:auto;max-height:360px;padding:14px;background:var(--paper-2);font-family:var(--mono);font-size:12.5px">Click “Run →” next to any GET endpoint above to inspect the live response.</pre>
+          <h2 id="api-playground-heading">Interactive API playground</h2>
+          <pre role="region" aria-labelledby="api-playground-heading" tabindex="0" style="margin-top:12px;overflow:auto;max-height:360px;padding:14px;background:var(--paper-2);font-family:var(--mono);font-size:12.5px"><code id="api-playground-out">Click “Run →” next to any GET endpoint above to inspect the live response.</code></pre>
         </section>
       </div>
     </section>
-
-    <script>
-      (function() {
-        var out = document.getElementById('api-playground-out');
-        document.querySelectorAll('.try-api-btn').forEach(function(btn) {
-          btn.addEventListener('click', function() {
-            var url = btn.getAttribute('data-url');
-            if (!url || !out) return;
-            out.textContent = 'GET ' + url + ' …';
-            fetch(url)
-              .then(function(r) { return r.text(); })
-              .then(function(txt) {
-                try { out.textContent = JSON.stringify(JSON.parse(txt), null, 2); }
-                catch (_) { out.textContent = txt.slice(0, 4000); }
-              })
-              .catch(function(err) { out.textContent = 'Error: ' + String(err); });
-          });
-        });
-      })();
-    </script>
   `;
 
   return renderShell({
     title: "For Developers — Origin API v1",
     description: "Public Origin REST API documentation and interactive endpoint playground.",
     path: "/api-docs",
+    jsonLd: buildBreadcrumbJsonLd([
+      { name: "Home", path: "/" },
+      { name: "For Developers", path: "/api-docs" },
+    ]),
     locale,
     body,
   });
@@ -1399,6 +1276,7 @@ export function renderNotFoundPage(locale: Locale, path: string): string {
   return renderShell({
     title: c.notFoundTitle,
     path,
+    noindex: true,
     locale,
     body,
   });

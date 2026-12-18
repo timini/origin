@@ -56,15 +56,16 @@ function createMockDb(): { db: D1Database; state: SeedState } {
   function execQuery(sql: string, args: unknown[]) {
     const norm = sql.replace(/\s+/g, " ").trim().toLowerCase();
 
-    if (norm.includes("group by status")) {
-      const counts = new Map<string, number>();
+    if (norm.includes("count(*) as total") && norm.includes("from badges")) {
+      let verified = 0;
+      let legacy = 0;
+      let disputed = 0;
       for (const b of state.badges) {
-        const s = String(b.status);
-        counts.set(s, (counts.get(s) ?? 0) + 1);
+        if (b.status === "verified") verified += 1;
+        else if (b.status === "legacy") legacy += 1;
+        else if (b.status === "disputed" || b.status === "flagged") disputed += 1;
       }
-      return {
-        results: Array.from(counts.entries()).map(([status, n]) => ({ status, n })),
-      };
+      return { results: [{ total: state.badges.length, verified, legacy, disputed }] };
     }
 
     if (norm.startsWith("select") && norm.includes("from audits")) {
@@ -247,6 +248,67 @@ describe("@origin/worker", () => {
     expect(cssRes.headers.get("content-type")).toContain("text/css");
     const css = await cssRes.text();
     expect(css).toContain("--ink");
+
+    expect(homeRes.headers.get("content-security-policy")).toContain("script-src 'self'");
+    expect(homeRes.headers.get("x-frame-options")).toBe("DENY");
+    expect(html).toContain('<main id="main-content"');
+    expect(html).toContain('class="skip-link visually-hidden"');
+    expect(html).toContain('<link rel="canonical" href="https://origin-music.tim-5f9.workers.dev/"');
+    expect(html).toContain('property="og:image"');
+    expect(html).toContain('"@type":"Dataset"');
+    expect(html).toContain('"@type":"WebSite"');
+  });
+
+  it("serves /app.js, SEO/GEO assets, and /how FAQ schema", async () => {
+    resetLegacyManifestCache();
+    const { db } = createMockDb();
+    const r2 = createMockR2({
+      "manifest.json": JSON.stringify({
+        version: 1,
+        cutoffDate: "2023-01-01",
+        dumpVersion: "20261216-002810",
+        generatedAt: "2026-12-18T18:09:05Z",
+        counts: { artists: 10, releaseGroups: 20, recordings: 30, isrcs: 5, totalWorks: 60 },
+        shardPrefixLen: 3,
+        format: "tsv-gz-v1",
+      }),
+    });
+
+    const jsRes = await handleRequest(new Request("https://origin.test/app.js"), { DB: db });
+    expect(jsRes.status).toBe(200);
+    expect(jsRes.headers.get("content-type")).toContain("application/javascript");
+    expect(await jsRes.text()).toContain("aria-invalid");
+
+    const robotsRes = await handleRequest(new Request("https://origin.test/robots.txt"), { DB: db });
+    expect(robotsRes.status).toBe(200);
+    const robots = await robotsRes.text();
+    expect(robots).toContain("Sitemap: https://origin-music.tim-5f9.workers.dev/sitemap.xml");
+    expect(robots).toContain("Llms-Txt: https://origin-music.tim-5f9.workers.dev/llms.txt");
+
+    const sitemapRes = await handleRequest(new Request("https://origin.test/sitemap.xml"), { DB: db });
+    expect(sitemapRes.status).toBe(200);
+    expect(sitemapRes.headers.get("content-type")).toContain("application/xml");
+    const sitemap = await sitemapRes.text();
+    expect(sitemap).toContain("/artist/00000001-0284-4109-8000-000000000001");
+
+    const llmsRes = await handleRequest(new Request("https://origin.test/llms.txt"), { DB: db, LEGACY_CATALOG: r2 });
+    expect(llmsRes.status).toBe(200);
+    expect(await llmsRes.text()).toContain("Total indexed works: 61");
+
+    const llmsFullRes = await handleRequest(new Request("https://origin.test/llms-full.txt"), { DB: db, LEGACY_CATALOG: r2 });
+    expect(llmsFullRes.status).toBe(200);
+    expect(await llmsFullRes.text()).toContain("Precedence Rules (ADR-0004)");
+
+    const ogRes = await handleRequest(new Request("https://origin.test/og-image.svg"), { DB: db, LEGACY_CATALOG: r2 });
+    expect(ogRes.status).toBe(200);
+    expect(ogRes.headers.get("content-type")).toContain("image/svg+xml");
+    expect(await ogRes.text()).toContain("Origin");
+
+    const howRes = await handleRequest(new Request("https://origin.test/how"), { DB: db });
+    expect(howRes.status).toBe(200);
+    const howHtml = await howRes.text();
+    expect(howHtml).toContain('"@type":"FAQPage"');
+    expect(howHtml).toContain('<details name="origin-faq"');
   });
 
   it("serves /api/v1/health and /api/v1/works/:isrc", async () => {

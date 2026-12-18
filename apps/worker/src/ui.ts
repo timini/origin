@@ -2,6 +2,7 @@ import type { ResolvedStreamingLink } from "../../web/lib/deeplinks";
 import type { BadgeStatus } from "./db";
 import en from "../../../packages/ui/src/i18n/dictionaries/en";
 import fr from "../../../packages/ui/src/i18n/dictionaries/fr";
+import { SITE_ORIGIN } from "./seo";
 
 export type Locale = "en" | "fr";
 export type StampKind = "registered" | "legacy" | "disputed";
@@ -84,15 +85,15 @@ export function escapeHtml(raw: unknown): string {
 export function renderStatusPill(status: AnyStatus, locale: Locale = "en"): string {
   const d = dict(locale);
   if (status === "verified" || status === "registered") {
-    return `<span class="pill blue"><span class="dot"></span>${escapeHtml(d.pill.registered)}</span>`;
+    return `<span class="pill blue"><span class="dot" aria-hidden="true"></span>${escapeHtml(d.pill.registered)}</span>`;
   }
   if (status === "legacy") {
-    return `<span class="pill grey"><span class="dot"></span>${escapeHtml(d.pill.legacy)}</span>`;
+    return `<span class="pill legacy"><span class="dot" aria-hidden="true"></span>${escapeHtml(d.pill.legacy)}</span>`;
   }
   if (status === "disputed" || status === "flagged") {
-    return `<span class="pill red"><span class="dot"></span>${escapeHtml(d.pill.disputed)}</span>`;
+    return `<span class="pill red"><span class="dot" aria-hidden="true"></span>${escapeHtml(d.pill.disputed)}</span>`;
   }
-  return `<span class="pill red"><span class="dot"></span>${escapeHtml(d.pill.noSignatory)}</span>`;
+  return `<span class="pill grey"><span class="dot" aria-hidden="true"></span>${escapeHtml(d.pill.noSignatory)}</span>`;
 }
 
 const STAMP_CFG: Record<
@@ -106,21 +107,21 @@ const STAMP_CFG: Record<
   }
 > = {
   registered: {
-    color: "#1F8A5B",
+    color: "#1B7A50",
     rot: -6,
     arcKey: "arcRegistered",
     defaultSerial: "№ 01·284·109",
     pulse: "solid",
   },
   legacy: {
-    color: "#6F6A60",
+    color: "#1A3A5C",
     rot: -3,
     arcKey: "arcLegacy",
     defaultSerial: "LEGACY",
     pulse: "dashed",
   },
   disputed: {
-    color: "#9C2A2A",
+    color: "#7D1E22",
     rot: 8,
     arcKey: "arcDisputed",
     defaultSerial: "DISPUTED",
@@ -176,7 +177,7 @@ export function renderOriginStampSvg(opts: {
       <g transform="translate(50 92)">
         <path d="${pulsePath}" fill="none" stroke="${cfg.color}" stroke-width="${cfg.pulse === "solid" ? 1.6 : 1.3}" stroke-linecap="round" stroke-linejoin="round" ${cfg.pulse === "dashed" ? 'stroke-dasharray="3 2"' : ""} />
       </g>
-      <text x="100" y="78" text-anchor="middle" font-family="Public Sans, Helvetica, sans-serif" font-size="22" font-weight="700" fill="${cfg.color}" letter-spacing="-0.8">${escapeHtml(d.stamp.wordmark)}</text>
+      <text x="100" y="78" text-anchor="middle" font-family="Newsreader, Georgia, serif" font-size="23" font-weight="700" fill="${cfg.color}" letter-spacing="-0.6">${escapeHtml(d.stamp.wordmark)}</text>
       <text x="100" y="122" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" letter-spacing="1.5" fill="${cfg.color}">${escapeHtml(serialText)}</text>
       ${
         dateText
@@ -197,10 +198,10 @@ export function renderSearchHero(opts: {
     .map((ex) => `<a href="${escapeHtml(ex.href)}">${escapeHtml(ex.label)}</a>`)
     .join("");
 
-  return `<div>
+  return `<search aria-label="Search Origin catalog">
     <form class="search-form" action="/search" method="get" role="search">
       <label class="field-label" for="origin-q">${escapeHtml(d.search.label)}</label>
-      <input id="origin-q" name="q" type="text" value="${escapeHtml(opts.defaultValue ?? "")}" placeholder="${escapeHtml(d.search.placeholder)}" autocomplete="off" aria-label="${escapeHtml(d.search.label)}" />
+      <input id="origin-q" name="q" type="search" value="${escapeHtml(opts.defaultValue ?? "")}" placeholder="${escapeHtml(d.search.placeholder)}" autocomplete="off" aria-label="${escapeHtml(d.search.label)}" />
       <button type="submit">${escapeHtml(d.search.submit)}
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
       </button>
@@ -209,7 +210,7 @@ export function renderSearchHero(opts: {
       <span class="lbl">${escapeHtml(d.search.tryLabel)}</span>
       ${chips}
     </div>
-  </div>`;
+  </search>`;
 }
 
 export function renderStreamingLinksBar(links: ResolvedStreamingLink[]): string {
@@ -273,6 +274,10 @@ export function renderShell(opts: {
   path: string;
   locale: Locale;
   body: string;
+  canonicalPath?: string;
+  noindex?: boolean;
+  ogType?: string;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 }): string {
   const d = dict(opts.locale);
   const p = opts.path;
@@ -291,39 +296,63 @@ export function renderShell(opts: {
   const desc =
     opts.description ??
     "Origin is the public register of human-made music. Search any artist, ISRC, MBID, or streaming URL — backed by MusicBrainz CC0 metadata and signed human-origin attestations.";
+  const canonicalUrl = `${SITE_ORIGIN}${opts.canonicalPath ?? (p || "/")}`;
+  const ogImageUrl = `${SITE_ORIGIN}/og-image.svg`;
+  const robotsContent = opts.noindex ? "noindex, follow" : "index, follow, max-snippet:-1, max-image-preview:large";
+  const jsonLdScript = opts.jsonLd
+    ? `<script type="application/ld+json">${JSON.stringify(opts.jsonLd).replaceAll("</", "<\\/")}</script>`
+    : "";
 
   return `<!doctype html>
 <html lang="${opts.locale}">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(opts.title)}</title>
   <meta name="description" content="${escapeHtml(desc)}" />
-  <link rel="stylesheet" href="/styles.css?v=2" />
+  <meta name="robots" content="${robotsContent}" />
+  <meta name="theme-color" content="#F6F3EC" />
+  <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
+  <link rel="alternate" type="text/plain" title="LLM Context (llms.txt)" href="/llms.txt" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
+  <meta property="og:type" content="${escapeHtml(opts.ogType ?? "website")}" />
+  <meta property="og:site_name" content="Origin" />
+  <meta property="og:title" content="${escapeHtml(opts.title)}" />
+  <meta property="og:description" content="${escapeHtml(desc)}" />
+  <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />
+  <meta property="og:image" content="${escapeHtml(ogImageUrl)}" />
+  <meta property="og:locale" content="${opts.locale === "fr" ? "fr_FR" : "en_US"}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${escapeHtml(opts.title)}" />
+  <meta name="twitter:description" content="${escapeHtml(desc)}" />
+  <meta name="twitter:image" content="${escapeHtml(ogImageUrl)}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,600&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="/styles.css?v=3" />
+  ${jsonLdScript}
+  <script src="/app.js?v=3" defer></script>
 </head>
 <body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
   <div class="gov-bar">
     <div class="wrap">
       <div class="left">
         <span class="crest" aria-hidden="true"></span>
-        <span>${escapeHtml(d.brand.govStrip)}</span>
-        <span class="very-mute">·</span>
-        <span class="mute" style="display:inline-flex;align-items:center;gap:8px;">
-          <span>est. 2026 · audited annually</span>
-          <span class="very-mute">·</span>
-          <span role="group" aria-label="Language selector" class="locale-switch">
-            <button type="button" data-set-locale="en" class="${opts.locale === "en" ? "active" : ""}" aria-pressed="${opts.locale === "en"}">EN</button>
-            <span class="very-mute">/</span>
-            <button type="button" data-set-locale="fr" class="${opts.locale === "fr" ? "active" : ""}" aria-pressed="${opts.locale === "fr"}">FR</button>
-          </span>
+        <span>Origin · Public register of human-made music</span>
+        <span class="very-mute" aria-hidden="true">·</span>
+        <span class="mute">est. 2026</span>
+        <span class="very-mute" aria-hidden="true">·</span>
+        <span role="group" aria-label="Language selector" class="locale-switch">
+          <button type="button" data-set-locale="en" class="${opts.locale === "en" ? "active" : ""}" aria-pressed="${opts.locale === "en"}">EN</button>
+          <span class="very-mute" aria-hidden="true">/</span>
+          <button type="button" data-set-locale="fr" class="${opts.locale === "fr" ? "active" : ""}" aria-pressed="${opts.locale === "fr"}">FR</button>
         </span>
       </div>
       <div class="right">
-        <span class="mute">${escapeHtml(d.nav.status)}</span>
-        <span class="status-ok">${escapeHtml(d.nav.statusOk)}</span>
+        <span class="status-ok">● Operational</span>
         <a href="/charter">Charter</a>
         <a href="/disputes">Disputes</a>
-        <a href="/verify">${escapeHtml(d.nav.verify)}</a>
       </div>
     </div>
   </div>
@@ -338,7 +367,7 @@ export function renderShell(opts: {
         ${navLinks
           .map(
             (l) =>
-              `<a href="${l.href}"${l.active ? ' class="active"' : ""}>${escapeHtml(l.label)}</a>`
+              `<a href="${l.href}"${l.active ? ' class="active" aria-current="page"' : ""}>${escapeHtml(l.label)}</a>`
           )
           .join("")}
       </nav>
@@ -349,13 +378,15 @@ export function renderShell(opts: {
     </div>
   </header>
 
-  ${opts.body}
+  <main id="main-content" tabindex="-1">
+    ${opts.body}
+  </main>
 
   <footer class="foot">
     <div class="wrap">
       <div class="grid">
         <div class="col-brand">
-          <span class="word">Origin</span>
+          <span class="word">Origin<span style="color:var(--stamp-blue)">.</span></span>
           <div class="sub">The Public Register of Human-Made Music</div>
           <div class="cc0-notice">
             <div class="cc0-badge-row">
@@ -391,8 +422,9 @@ export function renderShell(opts: {
           <ul>
             <li><a href="/api-docs">Public REST API</a></li>
             <li><a href="/api/v1/export.csv">CSV full export</a></li>
+            <li><a href="/llms.txt">llms.txt (AI index)</a></li>
+            <li><a href="/sitemap.xml">XML Sitemap</a></li>
             <li><a href="https://musicbrainz.org" target="_blank" rel="noopener noreferrer">MusicBrainz</a></li>
-            <li><a href="https://metabrainz.org" target="_blank" rel="noopener noreferrer">MetaBrainz Foundation</a></li>
           </ul>
         </div>
 
@@ -401,6 +433,7 @@ export function renderShell(opts: {
           <ul>
             <li><a href="/api/v1/health">System health JSON</a></li>
             <li><a href="https://github.com/timini/origin" target="_blank" rel="noopener noreferrer">GitHub source</a></li>
+            <li><a href="https://metabrainz.org" target="_blank" rel="noopener noreferrer">MetaBrainz Foundation</a></li>
             <li><a href="https://wikidata.org" target="_blank" rel="noopener noreferrer">Wikidata</a></li>
           </ul>
         </div>
@@ -413,23 +446,13 @@ export function renderShell(opts: {
         <div style="display:flex;align-items:center;gap:16px;">
           <span>${escapeHtml(d.footer.setIn)}</span>
           <span style="display:inline-flex;align-items:center;">
-            <span class="status-dot"></span>
+            <span class="status-dot" aria-hidden="true"></span>
             <span>System Operational</span>
           </span>
         </div>
       </div>
     </div>
   </footer>
-
-  <script>
-    document.querySelectorAll('[data-set-locale]').forEach(function(btn) {
-      btn.addEventListener('click', function() {
-        var next = btn.getAttribute('data-set-locale');
-        document.cookie = 'origin_locale=' + next + '; path=/; max-age=31536000; SameSite=Lax';
-        window.location.reload();
-      });
-    });
-  </script>
 </body>
 </html>`;
 }

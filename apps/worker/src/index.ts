@@ -37,6 +37,13 @@ import {
   type UnifiedSearchHit,
 } from "./pages";
 import { ORIGIN_CSS } from "./styles";
+import { ORIGIN_CLIENT_JS } from "./client-js";
+import {
+  renderLlmsTxt,
+  renderOgImageSvg,
+  renderRobotsTxt,
+  renderSitemapXml,
+} from "./seo";
 import { parseLocale } from "./ui";
 import {
   extractLinksFromRelations,
@@ -71,7 +78,14 @@ function htmlResponse(html: string, status = 200): Response {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": status === 200 ? "public, max-age=30" : "no-store",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
       "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Content-Security-Policy":
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https://coverartarchive.org https://*.archive.org data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
     },
   });
 }
@@ -321,12 +335,77 @@ export async function handleRequest(request: Request, env: WorkerEnv): Promise<R
   if (path === "/styles.css" && request.method === "GET") {
     return new Response(ORIGIN_CSS, {
       status: 200,
-      headers: { "Content-Type": "text/css; charset=utf-8", "Cache-Control": "public, max-age=3600" },
+      headers: {
+        "Content-Type": "text/css; charset=utf-8",
+        "Cache-Control": "public, max-age=3600",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
+
+  if (path === "/app.js" && request.method === "GET") {
+    return new Response(ORIGIN_CLIENT_JS, {
+      status: 200,
+      headers: {
+        "Content-Type": "application/javascript; charset=utf-8",
+        "Cache-Control": "public, max-age=3600",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
+
+  if (path === "/robots.txt" && request.method === "GET") {
+    return new Response(renderRobotsTxt(), {
+      status: 200,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "public, max-age=3600",
+      },
+    });
+  }
+
+  if (path === "/sitemap.xml" && request.method === "GET") {
+    const filings = await listFilings(env.DB, { limit: 500 });
+    return new Response(renderSitemapXml(filings), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/xml; charset=utf-8",
+        "Cache-Control": "public, max-age=3600",
+      },
+    });
+  }
+
+  if ((path === "/llms.txt" || path === "/llms-full.txt") && request.method === "GET") {
+    const [stats, legacyManifest] = await Promise.all([
+      getRegistryStats(env.DB),
+      getLegacyManifest(env.LEGACY_CATALOG),
+    ]);
+    return new Response(renderLlmsTxt(stats, legacyManifest, path === "/llms-full.txt"), {
+      status: 200,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "public, max-age=300",
+      },
+    });
+  }
+
+  if (path === "/og-image.svg" && request.method === "GET") {
+    const [stats, legacyManifest] = await Promise.all([
+      getRegistryStats(env.DB),
+      getLegacyManifest(env.LEGACY_CATALOG),
+    ]);
+    const total = Intl.NumberFormat("en-US").format(stats.totalFilings + (legacyManifest?.counts.totalWorks ?? 0));
+    return new Response(renderOgImageSvg(total), {
+      status: 200,
+      headers: {
+        "Content-Type": "image/svg+xml; charset=utf-8",
+        "Cache-Control": "public, max-age=3600",
+      },
     });
   }
 
   if (path === "/favicon.ico") {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#183f32"/><circle cx="16" cy="16" r="7" fill="none" stroke="#f7f5f0" stroke-width="2"/><circle cx="16" cy="16" r="2.2" fill="#f7f5f0"/></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#0E0E0C"/><circle cx="16" cy="16" r="7.5" fill="none" stroke="#F6F3EC" stroke-width="2"/><circle cx="16" cy="16" r="2.6" fill="#1B7A50"/></svg>`;
     return new Response(svg, {
       status: 200,
       headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" },
